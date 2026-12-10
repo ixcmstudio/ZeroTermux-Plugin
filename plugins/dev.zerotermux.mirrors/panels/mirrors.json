@@ -1,0 +1,19 @@
+{
+  "kind": "list",
+  "submit": {
+    "en": "Switch",
+    "zh": "切换",
+    "fr": "Basculer",
+    "id": "Beralih",
+    "ja": "切り替え",
+    "ko": "전환"
+  },
+  "confirm": {
+    "en": "Set the package mirror to {title}? The package index is refreshed afterwards and takes a while.",
+    "zh": "将软件包镜像设为 {title}？随后刷新软件包索引，需要一些时间。",
+    "fr": "Définir le miroir de paquets sur {title} ? L’index des paquets est actualisé ensuite, ce qui prend du temps.",
+    "id": "Atur cermin paket ke {title}? Indeks paket diperbarui setelahnya dan memerlukan waktu.",
+    "ja": "パッケージミラーを {title} に設定しますか？その後パッケージインデックスを更新するため時間がかかります。",
+    "ko": "패키지 미러를 {title}(으)로 설정할까요? 이후 패키지 인덱스를 새로 고치므로 시간이 걸립니다."
+  }
+}

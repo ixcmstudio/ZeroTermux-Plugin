@@ -1,0 +1,13 @@
+# Alpine mirrors. id|region|label|main=<url> community=<url>; @V@ is
+# replaced with the release directory (v3.25) at apply time.
+cdn.alpinelinux.org|global|Alpine CDN|main=https://cdn.alpinelinux.org/@V@/main community=https://cdn.alpinelinux.org/@V@/community
+dl-cdn.alpinelinux.org|global|Alpine CDN (dl-cdn)|main=https://dl-cdn.alpinelinux.org/alpine/@V@/main community=https://dl-cdn.alpinelinux.org/alpine/@V@/community
+mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|main=https://mirrors.tuna.tsinghua.edu.cn/alpine/@V@/main community=https://mirrors.tuna.tsinghua.edu.cn/alpine/@V@/community
+mirrors.aliyun.com|china|Alibaba Cloud|main=https://mirrors.aliyun.com/alpine/@V@/main community=https://mirrors.aliyun.com/alpine/@V@/community
+mirrors.ustc.edu.cn|china|USTC|main=https://mirrors.ustc.edu.cn/alpine/@V@/main community=https://mirrors.ustc.edu.cn/alpine/@V@/community
+mirrors.nju.edu.cn|china|Nanjing University|main=https://mirrors.nju.edu.cn/alpine/@V@/main community=https://mirrors.nju.edu.cn/alpine/@V@/community
+mirrors.bfsu.edu.cn|china|BFSU|main=https://mirrors.bfsu.edu.cn/alpine/@V@/main community=https://mirrors.bfsu.edu.cn/alpine/@V@/community
+mirror.sjtu.edu.cn|china|Shanghai Jiao Tong|main=https://mirror.sjtu.edu.cn/alpine/@V@/main community=https://mirror.sjtu.edu.cn/alpine/@V@/community
+mirrors.huaweicloud.com|china|Huawei Cloud|main=https://mirrors.huaweicloud.com/alpine/@V@/main community=https://mirrors.huaweicloud.com/alpine/@V@/community
+mirrors.cloud.tencent.com|china|Tencent Cloud|main=https://mirrors.cloud.tencent.com/alpine/@V@/main community=https://mirrors.cloud.tencent.com/alpine/@V@/community
+mirrors.cernet.edu.cn|china|CERNET|main=https://mirrors.cernet.edu.cn/alpine/@V@/main community=https://mirrors.cernet.edu.cn/alpine/@V@/community

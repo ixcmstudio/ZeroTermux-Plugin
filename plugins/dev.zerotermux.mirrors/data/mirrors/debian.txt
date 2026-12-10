@@ -1,0 +1,27 @@
+# Debian archive mirrors. id|region|label|repo=<scheme://authority>
+# repo replaces the scheme://host[:port] of every deb URI whose path starts
+# with /debian (covers /debian and /debian-security); suite and components
+# are preserved.
+deb.debian.org|global|Debian CDN|repo=https://deb.debian.org
+ftp.debian.org|global|Debian mirror network|repo=https://ftp.debian.org
+ftp.de.debian.org|europe|Germany|repo=https://ftp.de.debian.org
+ftp.nl.debian.org|europe|Netherlands|repo=https://ftp.nl.debian.org
+ftp.fr.debian.org|europe|France|repo=https://ftp.fr.debian.org
+ftp.se.debian.org|europe|Sweden|repo=https://ftp.se.debian.org
+ftp.halifax.rwth-aachen.de|europe|RWTH Aachen|repo=https://ftp.halifax.rwth-aachen.de
+mirror.netcologne.de|europe|netcologne|repo=https://mirror.netcologne.de
+ftp.us.debian.org|north-america|United States|repo=https://ftp.us.debian.org
+ftp.ca.us.debian.org|north-america|Canada|repo=https://ftp.ca.us.debian.org
+ftp.yz.yamagata-u.ac.jp|asia|Yamagata University|repo=https://ftp.yz.yamagata-u.ac.jp
+ftp.riken.jp|asia|RIKEN|repo=https://ftp.riken.jp
+ftp.kr.debian.org|asia|Korea|repo=https://ftp.kr.debian.org
+ftp.au.debian.org|asia|Australia|repo=https://ftp.au.debian.org
+mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|repo=https://mirrors.tuna.tsinghua.edu.cn
+mirrors.aliyun.com|china|Alibaba Cloud|repo=https://mirrors.aliyun.com
+mirrors.ustc.edu.cn|china|USTC|repo=https://mirrors.ustc.edu.cn
+mirrors.nju.edu.cn|china|Nanjing University|repo=https://mirrors.nju.edu.cn
+mirrors.bfsu.edu.cn|china|BFSU|repo=https://mirrors.bfsu.edu.cn
+mirror.sjtu.edu.cn|china|Shanghai Jiao Tong|repo=https://mirror.sjtu.edu.cn
+mirrors.huaweicloud.com|china|Huawei Cloud|repo=https://mirrors.huaweicloud.com
+mirrors.cloud.tencent.com|china|Tencent Cloud|repo=https://mirrors.cloud.tencent.com
+mirrors.edge.kernel.org|global|kernel.org|repo=https://mirrors.edge.kernel.org

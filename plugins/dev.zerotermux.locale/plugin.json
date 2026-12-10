@@ -1,0 +1,83 @@
+{
+  "schema": 2,
+  "id": "dev.zerotermux.locale",
+  "version": "1.0.0",
+  "minAppVersion": 1,
+  "name": {
+    "en": "System language",
+    "zh": "系统语言",
+    "fr": "Langue du système",
+    "id": "Bahasa sistem",
+    "ja": "システム言語",
+    "ko": "시스템 언어"
+  },
+  "summary": {
+    "en": "Choose the language used inside a Linux environment.",
+    "zh": "选择 Linux 环境内使用的语言。",
+    "fr": "Choisir la langue utilisée dans un environnement Linux.",
+    "id": "Pilih bahasa yang digunakan di dalam lingkungan Linux.",
+    "ja": "Linux 環境内で使う言語を選択します。",
+    "ko": "Linux 환경 안에서 사용할 언어를 선택합니다."
+  },
+  "description": {
+    "en": "Installs the locale data for the language you pick and makes it the default for new terminals in that environment. Works on Debian, Ubuntu, Kali, Arch, Fedora, Rocky Linux, openEuler, openSUSE and Void Linux. It does not appear in the Termux environment or in chroot-ng environments, which cannot change the system language.",
+    "zh": "为所选语言安装语言环境数据，并将其设为该环境中新终端的默认语言。适用于 Debian、Ubuntu、Kali、Arch、Fedora、Rocky Linux、openEuler、openSUSE 和 Void Linux。在 Termux 环境和 chroot-ng 环境中不显示，这两类环境无法更改系统语言。",
+    "fr": "Installe les données de locale pour la langue choisie et en fait la langue par défaut des nouveaux terminaux de cet environnement. Fonctionne sur Debian, Ubuntu, Kali, Arch, Fedora, Rocky Linux, openEuler, openSUSE et Void Linux. Le plugin n’apparaît pas dans l’environnement Termux ni dans les environnements chroot-ng, qui ne peuvent pas changer la langue du système.",
+    "id": "Memasang data lokal untuk bahasa yang dipilih dan menjadikannya bawaan untuk terminal baru di lingkungan tersebut. Berfungsi di Debian, Ubuntu, Kali, Arch, Fedora, Rocky Linux, openEuler, openSUSE, dan Void Linux. Plugin tidak muncul di lingkungan Termux maupun lingkungan chroot-ng, yang tidak dapat mengubah bahasa sistem.",
+    "ja": "選択した言語のロケールデータをインストールし、その環境で新しく開くターミナルの既定言語にします。Debian、Ubuntu、Kali、Arch、Fedora、Rocky Linux、openEuler、openSUSE、Void Linux で動作します。Termux 環境と chroot-ng 環境ではシステム言語を変更できないため表示されません。",
+    "ko": "선택한 언어의 로케일 데이터를 설치하고 해당 환경에서 새로 여는 터미널의 기본 언어로 설정합니다. Debian, Ubuntu, Kali, Arch, Fedora, Rocky Linux, openEuler, openSUSE, Void Linux에서 작동합니다. Termux 환경과 chroot-ng 환경에서는 시스템 언어를 변경할 수 없어 표시되지 않습니다."
+  },
+  "developer": "ZeroTermux",
+  "license": "Apache-2.0",
+  "source": "https://github.com/ixcmstudio/ZeroTermux-Plugin/tree/main/plugins/dev.zerotermux.locale",
+  "environments": ["debian", "alpine", "arch", "fedora", "rocky", "openeuler", "opensuse", "void"],
+  "capabilities": ["modify-files", "background", "network"],
+  "requires": {
+    "root": true
+  },
+  "contributes": {
+    "environmentActions": [
+      {
+        "id": "language",
+        "title": {
+          "en": "System language",
+          "zh": "系统语言",
+          "fr": "Langue du système",
+          "id": "Bahasa sistem",
+          "ja": "システム言語",
+          "ko": "시스템 언어"
+        },
+        "panel": "language"
+      }
+    ],
+    "panels": [
+      {
+        "id": "language",
+        "title": {
+          "en": "System language",
+          "zh": "系统语言",
+          "fr": "Langue du système",
+          "id": "Bahasa sistem",
+          "ja": "システム言語",
+          "ko": "시스템 언어"
+        },
+        "schema": "panels/language.json",
+        "script": "scripts/language.sh"
+      }
+    ],
+    "infoRows": [
+      {
+        "id": "language",
+        "label": {
+          "en": "Language",
+          "zh": "语言",
+          "fr": "Langue",
+          "id": "Bahasa",
+          "ja": "言語",
+          "ko": "언어"
+        },
+        "script": "scripts/language-info.sh"
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+# Ubuntu ports mirrors (aarch64 uses ports.ubuntu.com/ubuntu-ports).
+# id|region|label|repo=<scheme://authority>; the /ubuntu-ports path is kept.
+ports.ubuntu.com|global|Ubuntu ports official|repo=https://ports.ubuntu.com
+mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|repo=https://mirrors.tuna.tsinghua.edu.cn
+mirrors.aliyun.com|china|Alibaba Cloud|repo=https://mirrors.aliyun.com
+mirrors.ustc.edu.cn|china|USTC|repo=https://mirrors.ustc.edu.cn
+mirrors.nju.edu.cn|china|Nanjing University|repo=https://mirrors.nju.edu.cn
+mirrors.bfsu.edu.cn|china|BFSU|repo=https://mirrors.bfsu.edu.cn
+mirrors.huaweicloud.com|china|Huawei Cloud|repo=https://mirrors.huaweicloud.com
+mirrors.cloud.tencent.com|china|Tencent Cloud|repo=https://mirrors.cloud.tencent.com
+mirrors.edge.kernel.org|global|kernel.org|repo=https://mirrors.edge.kernel.org

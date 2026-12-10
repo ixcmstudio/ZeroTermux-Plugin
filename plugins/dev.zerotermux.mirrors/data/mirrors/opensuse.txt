@@ -1,0 +1,12 @@
+# openSUSE mirrors. id|region|label|root=<mirror opensuse root> swaps
+# http(s)://(download|cdn).opensuse.org inside baseurl=/gpgkey= lines of the
+# zypp .repo files; the repo path (tumbleweed/, ports/, distribution/) is
+# kept. Only mirrors carrying the aarch64 ports tree are listed.
+download.opensuse.org|global|openSUSE official|root=https://download.opensuse.org
+mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|root=https://mirrors.tuna.tsinghua.edu.cn/opensuse
+mirrors.nju.edu.cn|china|Nanjing University|root=https://mirrors.nju.edu.cn/opensuse
+mirrors.bfsu.edu.cn|china|BFSU|root=https://mirrors.bfsu.edu.cn/opensuse
+mirror.sjtu.edu.cn|china|Shanghai Jiao Tong|root=https://mirror.sjtu.edu.cn/opensuse
+mirrors.cernet.edu.cn|china|CERNET|root=https://mirrors.cernet.edu.cn/opensuse
+mirrors.zju.edu.cn|china|Zhejiang University|root=https://mirrors.zju.edu.cn/opensuse
+mirror.lzu.edu.cn|china|Lanzhou University|root=https://mirror.lzu.edu.cn/opensuse

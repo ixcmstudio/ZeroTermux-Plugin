@@ -1,0 +1,14 @@
+# Arch Linux ARM mirrors (the aarch64 catalog image is Arch Linux ARM).
+# id|region|label|server=<mirrorlist Server template>; $repo and $arch stay
+# literal, pacman expands them per sync database.
+mirror.archlinuxarm.org|global|Arch Linux ARM official|server=http://mirror.archlinuxarm.org/$arch/$repo
+mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|server=https://mirrors.tuna.tsinghua.edu.cn/archlinuxarm/$arch/$repo
+mirrors.aliyun.com|china|Alibaba Cloud|server=https://mirrors.aliyun.com/archlinuxarm/$arch/$repo
+mirrors.ustc.edu.cn|china|USTC|server=https://mirrors.ustc.edu.cn/archlinuxarm/$arch/$repo
+mirrors.nju.edu.cn|china|Nanjing University|server=https://mirrors.nju.edu.cn/archlinuxarm/$arch/$repo
+mirrors.bfsu.edu.cn|china|BFSU|server=https://mirrors.bfsu.edu.cn/archlinuxarm/$arch/$repo
+mirror.sjtu.edu.cn|china|Shanghai Jiao Tong|server=https://mirror.sjtu.edu.cn/archlinuxarm/$arch/$repo
+mirrors.cloud.tencent.com|china|Tencent Cloud|server=https://mirrors.cloud.tencent.com/archlinuxarm/$arch/$repo
+mirrors.cernet.edu.cn|china|CERNET|server=https://mirrors.cernet.edu.cn/archlinuxarm/$arch/$repo
+mirrors.zju.edu.cn|china|Zhejiang University|server=https://mirrors.zju.edu.cn/archlinuxarm/$arch/$repo
+mirror.lzu.edu.cn|china|Lanzhou University|server=https://mirror.lzu.edu.cn/archlinuxarm/$arch/$repo

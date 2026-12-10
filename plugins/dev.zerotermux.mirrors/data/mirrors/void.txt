@@ -1,0 +1,10 @@
+# Void Linux mirrors. id|region|label|root=<mirror voidlinux root> swaps
+# https://repo-default.voidlinux.org inside repository= lines of the xbps
+# confs; the /current/<arch>/ path is kept.
+repo-default.voidlinux.org|global|Void official|root=https://repo-default.voidlinux.org
+mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|root=https://mirrors.tuna.tsinghua.edu.cn/voidlinux
+mirrors.bfsu.edu.cn|china|BFSU|root=https://mirrors.bfsu.edu.cn/voidlinux
+mirrors.huaweicloud.com|china|Huawei Cloud|root=https://mirrors.huaweicloud.com/voidlinux
+mirror.sjtu.edu.cn|china|Shanghai Jiao Tong|root=https://mirror.sjtu.edu.cn/voidlinux
+mirrors.cernet.edu.cn|china|CERNET|root=https://mirrors.cernet.edu.cn/voidlinux
+mirrors.zju.edu.cn|china|Zhejiang University|root=https://mirrors.zju.edu.cn/voidlinux

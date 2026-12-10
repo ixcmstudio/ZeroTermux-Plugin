@@ -1,0 +1,80 @@
+{
+  "schema": 2,
+  "id": "dev.zerotermux.mirrors",
+  "version": "1.0.0",
+  "minAppVersion": 1,
+  "name": {
+    "en": "Package mirrors",
+    "zh": "软件包镜像",
+    "fr": "Miroirs de paquets",
+    "id": "Cermin paket",
+    "ja": "パッケージミラー",
+    "ko": "패키지 미러"
+  },
+  "summary": {
+    "en": "Choose the package mirror for a Linux environment.",
+    "zh": "为 Linux 环境选择软件包镜像源。",
+    "fr": "Choisir le miroir de paquets d’un environnement Linux.",
+    "id": "Pilih cermin paket untuk lingkungan Linux.",
+    "ja": "Linux 環境のパッケージミラーを選択します。",
+    "ko": "Linux 환경의 패키지 미러를 선택합니다."
+  },
+  "description": {
+    "en": "Lists the available package mirrors, measures their response time and switches the environment to the mirror you pick. Works on Debian, Ubuntu, Kali, Alpine, Arch Linux ARM, Fedora, Rocky Linux, openEuler, openSUSE, Void Linux and Termux. The previous configuration is restored if a switch fails.",
+    "zh": "列出可用的软件包镜像源，测量响应速度并将环境切换到所选镜像。适用于 Debian、Ubuntu、Kali、Alpine、Arch Linux ARM、Fedora、Rocky Linux、openEuler、openSUSE、Void Linux 和 Termux。切换失败时自动恢复原配置。",
+    "fr": "Liste les miroirs de paquets disponibles, mesure leur temps de réponse et bascule l’environnement sur le miroir choisi. Fonctionne sur Debian, Ubuntu, Kali, Alpine, Arch Linux ARM, Fedora, Rocky Linux, openEuler, openSUSE, Void Linux et Termux. La configuration précédente est restaurée en cas d’échec.",
+    "id": "Mendaftar cermin paket yang tersedia, mengukur waktu responsnya, dan mengalihkan lingkungan ke cermin yang dipilih. Berfungsi di Debian, Ubuntu, Kali, Alpine, Arch Linux ARM, Fedora, Rocky Linux, openEuler, openSUSE, Void Linux, dan Termux. Konfigurasi sebelumnya dipulihkan jika pengalihan gagal.",
+    "ja": "利用可能なパッケージミラーを一覧表示し、応答時間を測定して、選択したミラーに環境を切り替えます。Debian、Ubuntu、Kali、Alpine、Arch Linux ARM、Fedora、Rocky Linux、openEuler、openSUSE、Void Linux、Termux で動作します。切り替えに失敗した場合は以前の設定に戻します。",
+    "ko": "사용 가능한 패키지 미러를 나열하고 응답 시간을 측정한 뒤 선택한 미러로 환경을 전환합니다. Debian, Ubuntu, Kali, Alpine, Arch Linux ARM, Fedora, Rocky Linux, openEuler, openSUSE, Void Linux, Termux에서 작동합니다. 전환에 실패하면 이전 설정을 복원합니다."
+  },
+  "developer": "ZeroTermux",
+  "license": "Apache-2.0",
+  "source": "https://github.com/ixcmstudio/ZeroTermux-Plugin/tree/main/plugins/dev.zerotermux.mirrors",
+  "environments": ["termux", "debian", "ubuntu", "kali", "alpine", "arch", "fedora", "rocky", "openeuler", "opensuse", "void"],
+  "capabilities": ["modify-files", "background", "network"],
+  "contributes": {
+    "environmentActions": [
+      {
+        "id": "mirrors",
+        "title": {
+          "en": "Package mirrors",
+          "zh": "软件包镜像",
+          "fr": "Miroirs de paquets",
+          "id": "Cermin paket",
+          "ja": "パッケージミラー",
+          "ko": "패키지 미러"
+        },
+        "panel": "mirrors"
+      }
+    ],
+    "panels": [
+      {
+        "id": "mirrors",
+        "title": {
+          "en": "Package mirrors",
+          "zh": "软件包镜像",
+          "fr": "Miroirs de paquets",
+          "id": "Cermin paket",
+          "ja": "パッケージミラー",
+          "ko": "패키지 미러"
+        },
+        "schema": "panels/mirrors.json",
+        "script": "scripts/mirrors.sh"
+      }
+    ],
+    "infoRows": [
+      {
+        "id": "mirror",
+        "label": {
+          "en": "Mirror",
+          "zh": "镜像源",
+          "fr": "Miroir",
+          "id": "Cermin",
+          "ja": "ミラー",
+          "ko": "미러"
+        },
+        "script": "scripts/mirrors-info.sh"
+      }
+    ]
+  }
+}
