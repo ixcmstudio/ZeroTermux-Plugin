@@ -1,11 +1,61 @@
-# Fedora mirrors. id|region|label|root=<mirror fedora root> swaps the
-# download.example/pub/fedora/linux prefix inside the #baseurl= templates of
-# the dnf5 .repo files; $releasever/$basearch stay literal. The "official"
-# entry restores the stock metalink configuration.
+# Fedora mirrors. id|region|label|root=<mirror fedora/linux root>;
+# the path after 'releases|updates|modular' is kept in .repo baseurl lines.
+# 'official' restores the stock metalink configuration.
+#
+# Source: https://mirrors.fedoraproject.org metalink (repo=fedora-45,
+# arch=aarch64, per-country queries) fetched 2026-12-10; https URLs only.
 official|global|Fedora official|metalink
-mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|root=https://mirrors.tuna.tsinghua.edu.cn/fedora
-mirrors.aliyun.com|china|Alibaba Cloud|root=https://mirrors.aliyun.com/fedora
-mirrors.ustc.edu.cn|china|USTC|root=https://mirrors.ustc.edu.cn/fedora
-mirrors.nju.edu.cn|china|Nanjing University|root=https://mirrors.nju.edu.cn/fedora
-mirrors.cloud.tencent.com|china|Tencent Cloud|root=https://mirrors.cloud.tencent.com/fedora
-mirrors.huaweicloud.com|china|Huawei Cloud|root=https://mirrors.huaweicloud.com/fedora
+dl.fedoraproject.org|global|Fedora CDN|root=https://dl.fedoraproject.org/pub/fedora/linux
+fedora.mirror.garr.it|europe|GARR Italy|root=https://fedora.mirror.garr.it/fedora/linux
+mirror.in2p3.fr|europe|IN2P3 France|root=https://mirror.in2p3.fr/pub/fedora/linux
+ftp.fau.de|europe|FAU Germany|root=https://ftp.fau.de/fedora/linux
+ftp-stud.hs-esslingen.de|europe|HS Esslingen|root=https://ftp-stud.hs-esslingen.de/pub/fedora/linux
+mirror.plusline.net|europe|Plusline Germany|root=https://mirror.plusline.net/fedora/linux
+mirror.netsite.dk|europe|Netsite Denmark|root=https://mirror.netsite.dk/fedora/linux
+mirror.telepoint.bg|europe|Telepoint Bulgaria|root=https://mirror.telepoint.bg/fedora
+www.fedora.is|europe|fedora.is Iceland|root=https://www.fedora.is/fedora
+fedora.mirror.liteserver.nl|europe|Liteserver Netherlands|root=https://fedora.mirror.liteserver.nl/linux
+mirror.i3d.net|europe|i3d Netherlands|root=https://mirror.i3d.net/pub/fedora/linux
+mirror.karneval.cz|europe|Karneval Czechia|root=https://mirror.karneval.cz/pub/linux/fedora/linux
+mirror.slu.cz|europe|SLU Czechia|root=https://mirror.slu.cz/fedora/linux
+mirror.bahnhof.net|europe|Bahnhof Sweden|root=https://mirror.bahnhof.net/pub/fedora/linux
+eu.edge.kernel.org|europe|kernel.org Europe|root=https://eu.edge.kernel.org/fedora
+fr2.rpmfind.net|europe|rpmfind France|root=https://fr2.rpmfind.net/linux/fedora/linux
+mirrors.xtom.de|europe|xTom Germany|root=https://mirrors.xtom.de/fedora
+mirrors.xtom.ee|europe|xTom Estonia|root=https://mirrors.xtom.ee/fedora
+mirror.zyner.org|europe|Zyner Sweden|root=https://mirror.zyner.org/fedora/enchilada/linux
+distrohub.kyiv.ua|europe|DistroHub Ukraine|root=https://distrohub.kyiv.ua/fedora/fedora/linux
+mirror.init7.net|europe|Init7 Switzerland|root=https://mirror.init7.net/fedora/fedora/linux
+prism.viarezo.fr|europe|Viarezo France|root=https://prism.viarezo.fr/fedora/linux
+fedora.mirrorservice.org|europe|MirrorService UK|root=https://fedora.mirrorservice.org/fedora/linux
+ftp2.osuosl.org|north-america|OSU OSLC|root=https://ftp2.osuosl.org/pub/fedora/linux
+mirror.fcix.net|north-america|FCIX US|root=https://mirror.fcix.net/fedora/linux
+mirror.lstn.net|north-america|LSTN US|root=https://mirror.lstn.net/fedora
+mirror.web-ster.com|north-america|Webster US|root=https://mirror.web-ster.com/fedora
+mirrors.mit.edu|north-america|MIT|root=https://mirrors.mit.edu/fedora/linux
+mirror.cs.princeton.edu|north-america|Princeton|root=https://mirror.cs.princeton.edu/pub/mirrors/fedora/linux
+mirror.csclub.uwaterloo.ca|north-america|Waterloo Canada|root=https://mirror.csclub.uwaterloo.ca/fedora/linux
+mirror.cpsc.ucalgary.ca|north-america|Calgary Canada|root=https://mirror.cpsc.ucalgary.ca/mirror/fedora/linux
+mirror.dst.ca|north-america|DST Canada|root=https://mirror.dst.ca/fedora-linux/fedora/linux
+sjc.mirror.rackspace.com|north-america|Rackspace|root=https://sjc.mirror.rackspace.com/fedora
+pubmirror1.math.uh.edu|north-america|UH Math|root=https://pubmirror1.math.uh.edu/fedora-buffet/fedora/linux
+fedora.mirror.constant.com|north-america|Constant US|root=https://fedora.mirror.constant.com/fedora/linux
+d2lzkl7pfhq30w.cloudfront.net|global|Fedora CloudFront|root=https://d2lzkl7pfhq30w.cloudfront.net/pub/fedora/linux
+mirror.cedia.org.ec|south-america|CEDIA Ecuador|root=https://mirror.cedia.org.ec/fedora/linux
+mirrors.tuna.tsinghua.edu.cn|asia|Tsinghua TUNA|root=https://mirrors.tuna.tsinghua.edu.cn/fedora
+mirrors.ustc.edu.cn|asia|USTC|root=https://mirrors.ustc.edu.cn/fedora
+mirrors.bfsu.edu.cn|asia|BFSU|root=https://mirrors.bfsu.edu.cn/fedora
+mirrors.huaweicloud.com|asia|Huawei Cloud|root=https://mirrors.huaweicloud.com/repository/fedora
+mirrors.jlu.edu.cn|asia|Jilin University|root=https://mirrors.jlu.edu.cn/fedora
+mirrors.qlu.edu.cn|asia|Qilu University|root=https://mirrors.qlu.edu.cn/fedora
+ftp.yz.yamagata-u.ac.jp|asia|Yamagata University|root=https://ftp.yz.yamagata-u.ac.jp/pub/linux/fedora-projects/fedora/linux
+mirror.freedif.org|asia|Freedif Singapore|root=https://mirror.freedif.org/fedora/fedora/linux
+mirror.hoster.kz|asia|Hoster Kazakhstan|root=https://mirror.hoster.kz/fedora/fedora/linux
+mirror.twds.com.tw|asia|TWDS Taiwan|root=https://mirror.twds.com.tw/fedora/fedora/linux
+mirrors.ipserverone.com|asia|IPServerOne Malaysia|root=https://mirrors.ipserverone.com/fedora/fedora/linux
+mr.heru.id|asia|Heru Indonesia|root=https://mr.heru.id/fedora/linux
+fedora.ipacct.com|asia|IPACCT Israel|root=https://fedora.ipacct.com/fedora/linux
+fedora.as3741.net|africa|AS3741 Kenya|root=https://fedora.as3741.net/linux
+mirror.marwan.ma|africa|Marwan Morocco|root=https://mirror.marwan.ma/fedora/fedora/linux
+gsl-syd.mm.fcix.net|oceania|FCIX Sydney|root=https://gsl-syd.mm.fcix.net/fedora/linux
+mirror.aarnet.edu.au|oceania|AARNet|root=https://mirror.aarnet.edu.au/pub/fedora/linux

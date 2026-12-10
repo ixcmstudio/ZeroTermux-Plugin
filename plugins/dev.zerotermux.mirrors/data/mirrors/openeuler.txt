@@ -1,14 +1,18 @@
-# openEuler mirrors. id|region|label|root=<mirror openeuler root> swaps
-# https://repo.openeuler.org inside baseurl=/gpgkey= lines of the yum .repo
-# files; the openEuler-<version>/... path is kept.
+# openEuler mirrors. id|region|label|root=<mirror openeuler root>;
+# swapped for https://repo.openeuler.org inside baseurl=/gpgkey= lines of
+# yum .repo files; the /openEuler-*/... path is kept.
+#
+# Source: https://openeuler.org/api/mirrors/?mirrorstats=true fetched
+# 2026-12-10; only Enabled https mirrors. The official list is heavily
+# China-based, so China entries are capped to the policy limit.
 repo.openeuler.org|global|openEuler official|root=https://repo.openeuler.org
-mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|root=https://mirrors.tuna.tsinghua.edu.cn/openeuler
-mirrors.aliyun.com|china|Alibaba Cloud|root=https://mirrors.aliyun.com/openeuler
-mirrors.ustc.edu.cn|china|USTC|root=https://mirrors.ustc.edu.cn/openeuler
-mirrors.nju.edu.cn|china|Nanjing University|root=https://mirrors.nju.edu.cn/openeuler
-mirrors.huaweicloud.com|china|Huawei Cloud|root=https://mirrors.huaweicloud.com/openeuler
-mirrors.cloud.tencent.com|china|Tencent Cloud|root=https://mirrors.cloud.tencent.com/openeuler
-mirror.sjtu.edu.cn|china|Shanghai Jiao Tong|root=https://mirror.sjtu.edu.cn/openeuler
-mirrors.zju.edu.cn|china|Zhejiang University|root=https://mirrors.zju.edu.cn/openeuler
-mirror.lzu.edu.cn|china|Lanzhou University|root=https://mirror.lzu.edu.cn/openeuler
-mirrors.cernet.edu.cn|china|CERNET|root=https://mirrors.cernet.edu.cn/openeuler
+mirrors.ocf.berkeley.edu|north-america|OCF Berkeley|root=https://mirrors.ocf.berkeley.edu/openeuler
+de-repo.openeuler.org|europe|openEuler Frankfurt|root=https://de-repo.openeuler.org
+mirrors.xtom.de|europe|xTom Germany|root=https://mirrors.xtom.de/openeuler
+ftp.belnet.be|europe|Belnet Belgium|root=https://ftp.belnet.be/mirror/openeuler
+mirrors.tuna.tsinghua.edu.cn|asia|Tsinghua TUNA|root=https://mirrors.tuna.tsinghua.edu.cn/openeuler
+mirrors.aliyun.com|asia|Alibaba Cloud|root=https://mirrors.aliyun.com/openeuler
+mirror.ps.kz|asia|PSCS Kazakhstan|root=https://mirror.ps.kz/openeuler
+mirror.maeen.sa|asia|Maeen Saudi|root=https://mirror.maeen.sa/openeuler
+mirror.truenetwork.ru|asia|Truenetwork Russia|root=https://mirror.truenetwork.ru/openeuler
+ru-repo.openeuler.org|asia|openEuler Moscow|root=https://ru-repo.openeuler.org

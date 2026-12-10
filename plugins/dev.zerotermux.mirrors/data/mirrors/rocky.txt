@@ -1,0 +1,51 @@
+# Rocky Linux mirrors. id|region|label|root=<mirror rocky root>;
+# the path after '$contentdir/$releasever' is kept in .repo baseurl lines.
+# 'official' restores the stock mirrorlist configuration.
+#
+# Source: https://mirrors.rockylinux.org/mirrorlist (arch=aarch64,
+# repo=BaseOS-10.3, per-country queries) fetched 2026-12-10; https only.
+official|global|Rocky official|mirrorlist
+dl.rockylinux.org|global|Rocky CDN|root=https://dl.rockylinux.org/pub/rocky
+mirror.cpsc.ucalgary.ca|north-america|Calgary Canada|root=https://mirror.cpsc.ucalgary.ca/mirror/rocky-linux
+ca.mirrors.cicku.me|north-america|Cicku Canada|root=https://ca.mirrors.cicku.me/rocky
+mirror.web-ster.com|north-america|Webster US|root=https://mirror.web-ster.com/rocky
+rocky.mirror.shastacoe.net|north-america|Shasta Coe US|root=https://rocky.mirror.shastacoe.net/rocky
+at.mirrors.cicku.me|europe|Cicku Austria|root=https://at.mirrors.cicku.me/rocky
+fr.mirrors.cicku.me|europe|Cicku France|root=https://fr.mirrors.cicku.me/rocky
+gb.mirrors.cicku.me|europe|Cicku UK|root=https://gb.mirrors.cicku.me/rocky
+mirror.freethought.uk|europe|Freethought UK|root=https://mirror.freethought.uk/rocky
+rockylinux.mirrorservice.org|europe|MirrorService UK|root=https://rockylinux.mirrorservice.org/pub/rocky
+ftp.halifax.rwth-aachen.de|europe|RWTH Aachen|root=https://ftp.halifax.rwth-aachen.de/rockylinux
+mirror.plusline.net|europe|Plusline Germany|root=https://mirror.plusline.net/rockylinux
+mirror.stadtwerke-soest.de|europe|Stadtwerke Soest|root=https://mirror.stadtwerke-soest.de/rocky
+ftp.sh.cvut.cz|europe|CVUT Czechia|root=https://ftp.sh.cvut.cz/rocky
+mirror.karneval.cz|europe|Karneval Czechia|root=https://mirror.karneval.cz/pub/linux/rockylinux
+mirror.slu.cz|europe|SLU Czechia|root=https://mirror.slu.cz/rocky
+rocky.task.gda.pl|europe|TASK Gdansk|root=https://rocky.task.gda.pl
+it2.mirror.vhosting-it.com|europe|VHosting Italy|root=https://it2.mirror.vhosting-it.com/rockylinux
+ftp.nluug.nl|europe|NLUUG|root=https://ftp.nluug.nl/pub/os/Linux/distr/rocky
+rockylinux.hi.no|europe|hi.no Norway|root=https://rockylinux.hi.no
+mirror.zyner.org|europe|Zyner Sweden|root=https://mirror.zyner.org/rockylinux
+mirror.nsc.liu.se|europe|NSC Linkoping|root=https://mirror.nsc.liu.se/rockylinux
+distrohub.kyiv.ua|europe|DistroHub Ukraine|root=https://distrohub.kyiv.ua/rockylinux
+mirror.puzzle.ch|europe|Puzzle Switzerland|root=https://mirror.puzzle.ch/rockylinux
+mirrors.nxthost.com|europe|Nexcess|root=https://mirrors.nxthost.com/rocky
+mirror.netsite.dk|europe|Netsite Denmark|root=https://mirror.netsite.dk/rockylinux
+mirror.uepg.br|south-america|UEPG Brazil|root=https://mirror.uepg.br/rocky-linux
+br.mirrors.cicku.me|south-america|Cicku Brazil|root=https://br.mirrors.cicku.me/rocky
+mirror.krfoss.org|asia|KRFOSS Korea|root=https://mirror.krfoss.org/rocky
+mirror6.krfoss.org|asia|KRFOSS6 Korea|root=https://mirror6.krfoss.org/rocky
+sa.mirrors.cicku.me|asia|Cicku Saudi|root=https://sa.mirrors.cicku.me/rocky
+in.mirrors.cicku.me|asia|Cicku India|root=https://in.mirrors.cicku.me/rocky
+tr.mirrors.cicku.me|asia|Cicku Turkey|root=https://tr.mirrors.cicku.me/rocky
+mirror.yer.az|asia|Yer Azerbaijan|root=https://mirror.yer.az/rocky-linux
+mirror.dc.uz|asia|DC.uz Uzbekistan|root=https://mirror.dc.uz/rocky
+mirror.isoc.org.il|asia|ISOC Israel|root=https://mirror.isoc.org.il/pub/rocky
+rocky.mirror.thegigabit.com|asia|TheGigabit Malaysia|root=https://rocky.mirror.thegigabit.com
+mirror.wonchan.net|asia|Wonchan Vietnam|root=https://mirror.wonchan.net/rocky-linux
+ftp.kaist.ac.kr|asia|KAIST Korea|root=https://ftp.kaist.ac.kr/pub/rocky
+mirror.maeen.sa|asia|Maeen Saudi|root=https://mirror.maeen.sa/rocky-mirror
+ftp.jaist.ac.jp|asia|JAIST Japan|root=https://ftp.jaist.ac.jp/pub/Linux/rocky
+ftp.iij.ad.jp|asia|IIJ Japan|root=https://ftp.iij.ad.jp/pub/linux/rocky
+ftp.swin.edu.au|oceania|Swinburne Australia|root=https://ftp.swin.edu.au/rocky
+mirror.2degrees.nz|oceania|2degrees NZ|root=https://mirror.2degrees.nz/rocky

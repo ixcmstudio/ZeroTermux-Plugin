@@ -1,27 +1,59 @@
-# Debian archive mirrors. id|region|label|repo=<scheme://authority>
-# repo replaces the scheme://host[:port] of every deb URI whose path starts
-# with /debian (covers /debian and /debian-security); suite and components
-# are preserved.
+# Debian mirrors (apt). id|region|label|repo=<scheme://authority[/path]>;
+# the deb URI path (/debian, ...) is kept.
+#
+# Source: https://www.debian.org/mirror/list fetched 2026-12-10;
+# https mirrors preferred; the official country aliases (ftp.*.debian.org)
+# serve http only and are kept as http.
 deb.debian.org|global|Debian CDN|repo=https://deb.debian.org
-ftp.debian.org|global|Debian mirror network|repo=https://ftp.debian.org
-ftp.de.debian.org|europe|Germany|repo=https://ftp.de.debian.org
-ftp.nl.debian.org|europe|Netherlands|repo=https://ftp.nl.debian.org
-ftp.fr.debian.org|europe|France|repo=https://ftp.fr.debian.org
-ftp.se.debian.org|europe|Sweden|repo=https://ftp.se.debian.org
+ftp.debian.org|global|Debian project|repo=https://ftp.debian.org
+ftp.de.debian.org|europe|Germany|repo=http://ftp.de.debian.org
+ftp.fr.debian.org|europe|France|repo=http://ftp.fr.debian.org
+ftp.nl.debian.org|europe|Netherlands|repo=http://ftp.nl.debian.org
+ftp.se.debian.org|europe|Sweden|repo=http://ftp.se.debian.org
+ftp.uk.debian.org|europe|United Kingdom|repo=http://ftp.uk.debian.org
+ftp.fi.debian.org|europe|Finland|repo=http://ftp.fi.debian.org
+ftp.no.debian.org|europe|Norway|repo=http://ftp.no.debian.org
+ftp.dk.debian.org|europe|Denmark|repo=http://ftp.dk.debian.org
+ftp.ch.debian.org|europe|Switzerland|repo=http://ftp.ch.debian.org
 ftp.halifax.rwth-aachen.de|europe|RWTH Aachen|repo=https://ftp.halifax.rwth-aachen.de
 mirror.netcologne.de|europe|netcologne|repo=https://mirror.netcologne.de
-ftp.us.debian.org|north-america|United States|repo=https://ftp.us.debian.org
-ftp.ca.us.debian.org|north-america|Canada|repo=https://ftp.ca.us.debian.org
-ftp.yz.yamagata-u.ac.jp|asia|Yamagata University|repo=https://ftp.yz.yamagata-u.ac.jp
+ftp.us.debian.org|north-america|United States|repo=http://ftp.us.debian.org
+debian.osuosl.org|north-america|OSU Open Source Lab|repo=https://debian.osuosl.org
+mirrors.ocf.berkeley.edu|north-america|Berkeley OCF|repo=https://mirrors.ocf.berkeley.edu
+mirror.csclub.uwaterloo.ca|north-america|Waterloo|repo=https://mirror.csclub.uwaterloo.ca
+debian.mirror.rafal.ca|north-america|Rafal.ca|repo=https://debian.mirror.rafal.ca
+plug-mirror.rcac.purdue.edu|north-america|Purdue RCAC|repo=https://plug-mirror.rcac.purdue.edu
+ftp.br.debian.org|south-america|Brazil|repo=http://ftp.br.debian.org
+ftp.cl.debian.org|south-america|Chile|repo=http://ftp.cl.debian.org
+debian.c3sl.ufpr.br|south-america|UFPel C3SL|repo=https://debian.c3sl.ufpr.br
+debian.pop-sc.rnp.br|south-america|RNP POP-SC|repo=https://debian.pop-sc.rnp.br
+mirror.sitsa.com.ar|south-america|SITSA|repo=https://mirror.sitsa.com.ar
+debianmirror.una.ac.cr|south-america|UNA Costa Rica|repo=https://debianmirror.una.ac.cr
+mirrors.tuna.tsinghua.edu.cn|asia|Tsinghua TUNA|repo=https://mirrors.tuna.tsinghua.edu.cn
+mirrors.aliyun.com|asia|Alibaba Cloud|repo=https://mirrors.aliyun.com
+mirrors.ustc.edu.cn|asia|USTC|repo=https://mirrors.ustc.edu.cn
+mirrors.bfsu.edu.cn|asia|BFSU|repo=https://mirrors.bfsu.edu.cn
+mirrors.cloud.tencent.com|asia|Tencent Cloud|repo=https://mirrors.cloud.tencent.com
+ftp.hk.debian.org|asia|Hong Kong|repo=http://ftp.hk.debian.org
+ftp.tw.debian.org|asia|Taiwan|repo=http://ftp.tw.debian.org
+opensource.nchc.org.tw|asia|NCHC|repo=https://opensource.nchc.org.tw
+ftp.jaist.ac.jp|asia|JAIST|repo=https://ftp.jaist.ac.jp
 ftp.riken.jp|asia|RIKEN|repo=https://ftp.riken.jp
-ftp.kr.debian.org|asia|Korea|repo=https://ftp.kr.debian.org
-ftp.au.debian.org|asia|Australia|repo=https://ftp.au.debian.org
-mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|repo=https://mirrors.tuna.tsinghua.edu.cn
-mirrors.aliyun.com|china|Alibaba Cloud|repo=https://mirrors.aliyun.com
-mirrors.ustc.edu.cn|china|USTC|repo=https://mirrors.ustc.edu.cn
-mirrors.nju.edu.cn|china|Nanjing University|repo=https://mirrors.nju.edu.cn
-mirrors.bfsu.edu.cn|china|BFSU|repo=https://mirrors.bfsu.edu.cn
-mirror.sjtu.edu.cn|china|Shanghai Jiao Tong|repo=https://mirror.sjtu.edu.cn
-mirrors.huaweicloud.com|china|Huawei Cloud|repo=https://mirrors.huaweicloud.com
-mirrors.cloud.tencent.com|china|Tencent Cloud|repo=https://mirrors.cloud.tencent.com
-mirrors.edge.kernel.org|global|kernel.org|repo=https://mirrors.edge.kernel.org
+ftp.yz.yamagata-u.ac.jp|asia|Yamagata University|repo=https://ftp.yz.yamagata-u.ac.jp
+ftp.kr.debian.org|asia|Korea|repo=http://ftp.kr.debian.org
+ftp.kaist.ac.kr|asia|KAIST|repo=https://ftp.kaist.ac.kr
+mirror.kku.ac.th|asia|KKU Thailand|repo=https://mirror.kku.ac.th
+mirror.unair.ac.id|asia|Peakona UnaIR|repo=https://mirror.unair.ac.id
+mirror.freedif.org|asia|Freedif Singapore|repo=https://mirror.freedif.org
+repo.iut.ac.ir|asia|IUT Iran|repo=https://repo.iut.ac.ir
+debian.interhost.co.il|asia|Interhost Israel|repo=https://debian.interhost.co.il
+mirror.maeen.sa|asia|Maeen Saudi|repo=https://mirror.maeen.sa
+mirror.hoster.kz|asia|Hoster Kazakhstan|repo=https://mirror.hoster.kz
+ftp.ru.debian.org|asia|Russia|repo=http://ftp.ru.debian.org
+ftp.tr.debian.org|asia|Turkey|repo=http://ftp.tr.debian.org
+debian.envisagecloud.net.za|africa|EnvisageCloud South Africa|repo=https://debian.envisagecloud.net.za
+debian.mirror.ac.ke|africa|Academic Kenya|repo=https://debian.mirror.ac.ke
+ftp.au.debian.org|oceania|Australia|repo=http://ftp.au.debian.org
+ftp.nz.debian.org|oceania|New Zealand|repo=http://ftp.nz.debian.org
+mirror.aarnet.edu.au|oceania|AARNet|repo=https://mirror.aarnet.edu.au
+mirror.fsmg.org.nz|oceania|FSMG NZ|repo=https://mirror.fsmg.org.nz

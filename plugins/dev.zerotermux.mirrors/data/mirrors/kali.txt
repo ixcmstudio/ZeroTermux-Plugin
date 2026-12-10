@@ -1,12 +1,46 @@
-# Kali mirrors. id|region|label|repo=<scheme://authority>; the /kali path
-# is kept, so kali-rolling and its components are preserved.
+# Kali Linux mirrors (apt). id|region|label|repo=<scheme://authority[/path]>.
+# Kali mirrors carry the repository at /kali/ (dists/kali-rolling inside).
+#
+# Source: https://www.kali.org/docs/community/kali-linux-mirrors/ official
+# mirror list fetched 2026-12-10; only https mirrors, all official regions.
 http.kali.org|global|Kali official|repo=https://http.kali.org
-mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|repo=https://mirrors.tuna.tsinghua.edu.cn
-mirrors.aliyun.com|china|Alibaba Cloud|repo=https://mirrors.aliyun.com
-mirrors.ustc.edu.cn|china|USTC|repo=https://mirrors.ustc.edu.cn
-mirrors.nju.edu.cn|china|Nanjing University|repo=https://mirrors.nju.edu.cn
-mirrors.bfsu.edu.cn|china|BFSU|repo=https://mirrors.bfsu.edu.cn
-mirrors.huaweicloud.com|china|Huawei Cloud|repo=https://mirrors.huaweicloud.com
-mirrors.cloud.tencent.com|china|Tencent Cloud|repo=https://mirrors.cloud.tencent.com
-mirror.sjtu.edu.cn|china|Shanghai Jiao Tong|repo=https://mirror.sjtu.edu.cn
-mirrors.cernet.edu.cn|china|CERNET|repo=https://mirrors.cernet.edu.cn
+kali.download|global|Kali CDN|repo=https://kali.download/kali
+mirror.cspacehostings.com|europe|CSpaceHosting|repo=https://mirror.cspacehostings.com/kali
+mirrors.dotsrc.org|europe|dotsrc.org|repo=https://mirrors.dotsrc.org/kali
+mirror.telepoint.bg|europe|Telepoint Bulgaria|repo=https://mirror.telepoint.bg/kali
+mirrors.netix.net|europe|Netix|repo=https://mirrors.netix.net/kali
+mirror.karneval.cz|europe|Karneval Czechia|repo=https://mirror.karneval.cz/pub/linux/kali
+mirror.pyratelan.org|europe|Pyratelan|repo=https://mirror.pyratelan.org/kali
+mirror.nl.cdn-perfprod.com|europe|NL CDN|repo=https://mirror.nl.cdn-perfprod.com/kali
+eu.mirror.ionos.com|europe|Ionos EU|repo=https://eu.mirror.ionos.com/linux/distributions/kali/kali
+ftp.nluug.nl|europe|NLUUG|repo=https://ftp.nluug.nl/os/Linux/distr/kali
+mirror.hacker.nl|europe|Hacker B.V.|repo=https://mirror.hacker.nl/kali
+mirror.netcologne.de|europe|netcologne|repo=https://mirror.netcologne.de/kali
+ftp.halifax.rwth-aachen.de|europe|RWTH Aachen|repo=https://ftp.halifax.rwth-aachen.de/kali
+kali.mirror.garr.it|europe|GARR Italy|repo=https://kali.mirror.garr.it/kali
+archive-4.kali.org|europe|Kali archive|repo=https://archive-4.kali.org/kali
+mirrors.ocf.berkeley.edu|north-america|Berkeley OCF|repo=https://mirrors.ocf.berkeley.edu/kali
+kali.darklab.sh|north-america|DarkLab|repo=https://kali.darklab.sh/kali
+us.mirror.ionos.com|north-america|Ionos US|repo=https://us.mirror.ionos.com/linux/distributions/kali/kali
+kali.mirror.rafal.ca|north-america|Rafal.ca|repo=https://kali.mirror.rafal.ca/kali
+mirror.us.cdn-perfprod.com|north-america|US CDN|repo=https://mirror.us.cdn-perfprod.com/kali
+mirror.cedia.org.ec|south-america|CEDIA Ecuador|repo=https://mirror.cedia.org.ec/kali
+mirror.africloud.com|africa|AfricaCloud|repo=https://mirror.africloud.com/kali
+mirror.lagoon.nc|oceania|Lagoon New Caledonia|repo=https://mirror.lagoon.nc/kali
+mirror.2degrees.nz|oceania|2degrees NZ|repo=https://mirror.2degrees.nz/kali
+wlglam.fsmg.org.nz|oceania|FSMG NZ|repo=https://wlglam.fsmg.org.nz/kali
+mirrors.tuna.tsinghua.edu.cn|asia|Tsinghua TUNA|repo=https://mirrors.tuna.tsinghua.edu.cn/kali
+mirrors.ustc.edu.cn|asia|USTC|repo=https://mirrors.ustc.edu.cn/kali
+mirrors.nyist.edu.cn|asia|NYIST|repo=https://mirror.nyist.edu.cn/kali
+mirrors.qlu.edu.cn|asia|Qilu University|repo=https://mirrors.qlu.edu.cn/kali
+ftp.riken.jp|asia|RIKEN|repo=https://ftp.riken.jp/Linux/kali
+ftp.yz.yamagata-u.ac.jp|asia|Yamagata University|repo=https://ftp.yz.yamagata-u.ac.jp/pub/linux/kali
+ftp.jaist.ac.jp|asia|JAIST|repo=https://ftp.jaist.ac.jp/pub/Linux/kali
+mirror.krfoss.org|asia|KRFOSS Korea|repo=https://mirror.krfoss.org/kali
+mirror.techlabs.co.kr|asia|TechLabs Korea|repo=https://mirror.techlabs.co.kr/kali
+mirror.twds.com.tw|asia|TWDS Taiwan|repo=https://mirror.twds.com.tw/kali
+free.nchc.org.tw|asia|NCHC Taiwan|repo=https://free.nchc.org.tw/kali
+mirror.kku.ac.th|asia|KKU Thailand|repo=https://mirror.kku.ac.th/kali
+mirror.freedif.org|asia|Freedif Singapore|repo=https://mirror.freedif.org/kali
+mirror.ourhost.az|asia|OurHost Azerbaijan|repo=https://mirror.ourhost.az/kali
+mirror.yer.az|asia|YER Azerbaijan|repo=https://mirror.yer.az/kali

@@ -304,9 +304,21 @@ current_baseurl() {
 # fedora_has_metalink: true while any fedora .repo file uses uncommented
 # metalink= (the stock official configuration).
 fedora_has_metalink() {
-    for _fhm_f in $(repo_files_yum); do
-        [ -f "$_fhm_f" ] || continue
-        if sed -n 's/^[[:space:]]*metalink[[:space:]]*=[[:space:]]*//p' "$_fhm_f" | grep -q .; then
+    yum_official_directive metalink
+}
+
+# rocky_has_mirrorlist: true while any rocky .repo file uses uncommented
+# mirrorlist= (the stock official configuration).
+rocky_has_mirrorlist() {
+    yum_official_directive mirrorlist
+}
+
+# yum_official_directive <key>: true while any yum .repo file uses an
+# uncommented <key>= line.
+yum_official_directive() {
+    for _yod_f in $(repo_files_yum); do
+        [ -f "$_yod_f" ] || continue
+        if sed -n "s/^[[:space:]]*${1}[[:space:]]*=[[:space:]]*//p" "$_yod_f" | grep -q .; then
             return 0
         fi
     done
@@ -509,16 +521,18 @@ known_roots() {
 # replaces "download.example/pub/fedora/linux" and the path after it is kept.
 FEDORA_TEMPLATE_MARK='pub/fedora/linux'
 
-# fedora_apply_root <mirror root>: for every .repo file, sections with a
-# #baseurl= template get an uncommented baseurl=<root><suffix>; uncommented
-# metalink=/mirrorlist= lines are commented out. Sections without a template
-# (fedora-cisco-openh264 lives on codecs.fedoraproject.org) keep metalink.
+# fedora_apply_root <mirror root> [template mark]: for every .repo file,
+# sections with a #baseurl= template get an uncommented baseurl=<root><suffix>;
+# uncommented metalink=/mirrorlist= lines are commented out. Sections without
+# a template keep their stock directive. The mark defaults to the Fedora
+# template; Rocky passes '$contentdir'.
 fedora_apply_root() {
     _far_root=$1
+    _far_mark=${2:-$FEDORA_TEMPLATE_MARK}
     repo_files_yum | while IFS= read -r _far_f; do
         [ -f "$_far_f" ] || continue
         _far_map=$(mktemp "${TMPDIR:-/tmp}/ztfed.XXXXXX") || continue
-        awk -v mark="$FEDORA_TEMPLATE_MARK" '
+        awk -v mark="$_far_mark" '
             /^\[/ {
                 sec = $0; sub(/^\[|\].*$/, "", sec); gsub(/[ \t]/, "", sec)
             }
