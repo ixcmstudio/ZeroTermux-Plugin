@@ -1,11 +1,25 @@
 # Ubuntu ports mirrors (aarch64 uses ports.ubuntu.com/ubuntu-ports).
-# id|region|label|repo=<scheme://authority>; the /ubuntu-ports path is kept.
+# id|region|label|repo=<scheme://authority[/path]>; the /ubuntu-ports path is kept.
+#
+# Source: Ubuntu ports mirror list (launchpad ubuntu-ports/+archivemirrors)
+# fetched 2026-12-10; only https mirrors verified to carry /ubuntu-ports.
+# The official list is heavily China-based; non-China entries are all
+# verified ports mirrors.
 ports.ubuntu.com|global|Ubuntu ports official|repo=https://ports.ubuntu.com
-mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|repo=https://mirrors.tuna.tsinghua.edu.cn
-mirrors.aliyun.com|china|Alibaba Cloud|repo=https://mirrors.aliyun.com
-mirrors.ustc.edu.cn|china|USTC|repo=https://mirrors.ustc.edu.cn
-mirrors.nju.edu.cn|china|Nanjing University|repo=https://mirrors.nju.edu.cn
-mirrors.bfsu.edu.cn|china|BFSU|repo=https://mirrors.bfsu.edu.cn
-mirrors.huaweicloud.com|china|Huawei Cloud|repo=https://mirrors.huaweicloud.com
-mirrors.cloud.tencent.com|china|Tencent Cloud|repo=https://mirrors.cloud.tencent.com
-mirrors.edge.kernel.org|global|kernel.org|repo=https://mirrors.edge.kernel.org
+mirror.leaseweb.com|global|Leaseweb|repo=https://mirror.leaseweb.com
+ftp.fau.de|europe|FAU Germany|repo=https://ftp.fau.de
+ftp.uni-erlangen.de|europe|FAU Erlangen|repo=https://ftp.uni-erlangen.de
+mirrors.dotsrc.org|europe|dotsrc.org|repo=https://mirrors.dotsrc.org
+mirror.csclub.uwaterloo.ca|north-america|Waterloo Canada|repo=https://mirror.csclub.uwaterloo.ca
+mirrors.ocf.berkeley.edu|north-america|Berkeley OCF|repo=https://mirrors.ocf.berkeley.edu
+mirrors.mit.edu|north-america|MIT|repo=https://mirrors.mit.edu
+plug-mirror.rcac.purdue.edu|north-america|Purdue RCAC|repo=https://plug-mirror.rcac.purdue.edu
+mirror.aarnet.edu.au|oceania|AARNet|repo=https://mirror.aarnet.edu.au
+mirrors.tuna.tsinghua.edu.cn|asia|Tsinghua TUNA|repo=https://mirrors.tuna.tsinghua.edu.cn
+mirrors.aliyun.com|asia|Alibaba Cloud|repo=https://mirrors.aliyun.com
+mirrors.ustc.edu.cn|asia|USTC|repo=https://mirrors.ustc.edu.cn
+mirrors.nju.edu.cn|asia|Nanjing University|repo=https://mirrors.nju.edu.cn
+mirrors.bfsu.edu.cn|asia|BFSU|repo=https://mirrors.bfsu.edu.cn
+mirrors.cloud.tencent.com|asia|Tencent Cloud|repo=https://mirrors.cloud.tencent.com
+mirror.twds.com.tw|asia|TWDS Taiwan|repo=https://mirror.twds.com.tw
+opensource.nchc.org.tw|asia|NCHC Taiwan|repo=https://opensource.nchc.org.tw

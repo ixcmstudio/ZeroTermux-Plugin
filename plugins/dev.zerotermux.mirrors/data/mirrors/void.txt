@@ -1,10 +1,24 @@
-# Void Linux mirrors. id|region|label|root=<mirror voidlinux root> swaps
-# https://repo-default.voidlinux.org inside repository= lines of the xbps
-# confs; the /current/<arch>/ path is kept.
+# Void Linux mirrors. id|region|label|root=<mirror voidlinux root>;
+# swapped for https://repo-default.voidlinux.org inside repository= lines
+# of the xbps confs; the /current/<arch>/ path is kept.
+#
+# Source: https://xmirror.voidlinux.org list fetched 2026-12-10; https only.
 repo-default.voidlinux.org|global|Void official|root=https://repo-default.voidlinux.org
-mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|root=https://mirrors.tuna.tsinghua.edu.cn/voidlinux
-mirrors.bfsu.edu.cn|china|BFSU|root=https://mirrors.bfsu.edu.cn/voidlinux
-mirrors.huaweicloud.com|china|Huawei Cloud|root=https://mirrors.huaweicloud.com/voidlinux
-mirror.sjtu.edu.cn|china|Shanghai Jiao Tong|root=https://mirror.sjtu.edu.cn/voidlinux
-mirrors.cernet.edu.cn|china|CERNET|root=https://mirrors.cernet.edu.cn/voidlinux
-mirrors.zju.edu.cn|china|Zhejiang University|root=https://mirrors.zju.edu.cn/voidlinux
+repo-fastly.voidlinux.org|global|Void Fastly|root=https://repo-fastly.voidlinux.org
+repo-fi.voidlinux.org|global|Void Finland|root=https://repo-fi.voidlinux.org
+repo-de.voidlinux.org|global|Void Germany|root=https://repo-de.voidlinux.org
+mirrors.tuna.tsinghua.edu.cn|asia|Tsinghua TUNA|root=https://mirrors.tuna.tsinghua.edu.cn/voidlinux
+mirror.nju.edu.cn|asia|Nanjing University|root=https://mirror.nju.edu.cn/voidlinux
+mirrors.cicku.me|asia|Cicku|root=https://mirrors.cicku.me/voidlinux
+mirror.vofr.net|asia|VOFR|root=https://mirror.vofr.net/voidlinux
+mirror.heigou.pe.kr|asia|Heigou Korea|root=https://mirror.heigou.pe.kr/voidlinux
+mirror.yandex.ru|asia|Yandex|root=https://mirror.yandex.ru/mirrors/voidlinux
+mirror.freedif.org|asia|Freedif Singapore|root=https://mirror.freedif.org/voidlinux
+mirrors.dotsrc.org|europe|dotsrc.org|root=https://mirrors.dotsrc.org/voidlinux
+ftp.lysator.liu.se|europe|Lysator|root=https://ftp.lysator.liu.se/pub/voidlinux
+void.tuxmirrors.xyz|europe|TuxMirrors|root=https://void.tuxmirrors.xyz
+voidlinux.mirror.garr.it|europe|GARR Italy|root=https://voidlinux.mirror.garr.it
+mirror.puzzle.ch|europe|Puzzle Switzerland|root=https://mirror.puzzle.ch/voidlinux
+mirror.aarnet.edu.au|oceania|AARNet|root=https://mirror.aarnet.edu.au/pub/voidlinux
+mirrors.lug.mtu.edu|north-america|MTU LUG|root=https://mirrors.lug.mtu.edu/voidlinux
+mirrors.summithq.com|north-america|SummitHQ|root=https://mirrors.summithq.com/voidlinux

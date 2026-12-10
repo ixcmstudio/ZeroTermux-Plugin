@@ -8,13 +8,15 @@
 MIR_FAMILY=
 
 # Maps this environment to a mirror family: apt, pacman, apk, fedora,
-# opensuse, openeuler, void or termux.
+# rocky, opensuse, openeuler, void or termux.
 detect_family() {
     case " $ZT_OS_ID_LIKE $ZT_OS_ID " in
         *" termux "*) MIR_FAMILY=termux ;;
         *" debian "*|*" ubuntu "*) MIR_FAMILY=apt ;;
         *" alpine "*) MIR_FAMILY=apk ;;
         *" arch "*) MIR_FAMILY=pacman ;;
+        # rocky before fedora: Rocky's ID_LIKE contains "fedora".
+        *" rocky "*) MIR_FAMILY=rocky ;;
         *" fedora "*) MIR_FAMILY=fedora ;;
         *" openeuler "*) MIR_FAMILY=openeuler ;;
         *" opensuse "*) MIR_FAMILY=opensuse ;;
@@ -75,6 +77,12 @@ current_entry() {
                 return 0
             }
             entry_for_root "$_ce_b" root ;;
+        rocky)
+            _ce_b=$(current_baseurl $(repo_files_yum)) || {
+                rocky_has_mirrorlist && printf 'official'
+                return 0
+            }
+            entry_for_root "$_ce_b" root ;;
         opensuse)
             _ce_b=$(current_baseurl $(repo_files_zypp)) || return 0
             entry_for_root "$_ce_b" root ;;
@@ -99,9 +107,13 @@ current_entry() {
 verify_current() {
     _vc_id=$1 _vc_line=$2 _vc_root=$(mirror_field "$2" root)
     case $MIR_FAMILY in
-        fedora)
+        fedora|rocky)
             case $_vc_line in
-                *metalink*) fedora_has_metalink ;;
+                *metalink*|*mirrorlist*)
+                    case $MIR_FAMILY in
+                        fedora) fedora_has_metalink ;;
+                        *) rocky_has_mirrorlist ;;
+                    esac ;;
                 *) _vc_b=$(current_baseurl $(repo_files_yum))
                    case $_vc_b in "$_vc_root"/*|"$_vc_root") return 0 ;; *) return 1 ;; esac ;;
             esac ;;
@@ -123,6 +135,11 @@ apply_entry() {
             case $_ae_line in
                 *metalink*) plugin_restore ;;
                 *) fedora_apply_root "$(mirror_field "$_ae_line" root)" ;;
+            esac ;;
+        rocky)
+            case $_ae_line in
+                *mirrorlist*) plugin_restore ;;
+                *) fedora_apply_root "$(mirror_field "$_ae_line" root)" '$contentdir' ;;
             esac ;;
         opensuse)
             repo_swap_apply \
@@ -153,7 +170,7 @@ backup_paths() {
         apt) plugin_backup /etc/apt/sources.list /etc/apt/sources.list.d ;;
         pacman) plugin_backup /etc/pacman.d/mirrorlist ;;
         apk) plugin_backup /etc/apk/repositories ;;
-        fedora|openeuler) plugin_backup /etc/yum.repos.d /etc/dnf/repos.d \
+        fedora|rocky|openeuler) plugin_backup /etc/yum.repos.d /etc/dnf/repos.d \
             /usr/share/dnf5/repos.d /usr/share/dnf/repos.d \
             /usr/lib/dnf*/repos.d /usr/lib64/dnf*/repos.d ;;
         opensuse) plugin_backup /etc/zypp/repos.d ;;

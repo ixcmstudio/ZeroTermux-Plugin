@@ -9,8 +9,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -19,42 +17,24 @@ jobs:
       - name: Run tooling tests
         run: python3 -m unittest discover -s tools
 
-      - name: Check changed plugins
+      # Every plugin is checked and packed on every push and pull request;
+      # there is no diff-based selection.
+      - name: Check all plugins
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            base="${{ github.event.pull_request.base.sha }}"
-          else
-            base="${{ github.event.before }}"
-          fi
-          # A push that creates the branch or rewrites history has no usable
-          # "before"; check everything.
-          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] \
-            || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
-            base="$(git rev-list --max-parents=0 HEAD | tail -1)"
-          fi
-          # New plugins added in this change, plus plugins touched since the base.
-          git diff --name-only --diff-filter=ACMR "$base" HEAD -- 'plugins/*/plugin.json' \
-            | sed 's|/plugin.json$||' | sort -u > /tmp/changed.txt
-          git ls-files 'plugins/*/plugin.json' | sed 's|/plugin.json$||' \
-            | while read -r dir; do
-                if ! git cat-file -e "$base:$dir/plugin.json" 2>/dev/null; then
-                  echo "$dir" >> /tmp/changed.txt
-                fi
-              done
-          sort -u /tmp/changed.txt -o /tmp/changed.txt
+          git ls-files 'plugins/*/plugin.json' | sed 's|/plugin.json$||' | sort -u > /tmp/plugins.txt
           while read -r dir; do
             [ -z "$dir" ] && continue
             echo "== check $dir"
             python3 tools/check.py "$dir"
-          done < /tmp/changed.txt
+          done < /tmp/plugins.txt
 
-      - name: Pack changed plugins
+      - name: Pack all plugins
         shell: bash
         run: |
           set -euo pipefail
-          while read -r dir; do
+          git ls-files 'plugins/*/plugin.json' | sed 's|/plugin.json$||' | sort -u | while read -r dir; do
             [ -z "$dir" ] && continue
             python3 tools/pack.py "$dir" > /dev/null
-          done < /tmp/changed.txt
+          done

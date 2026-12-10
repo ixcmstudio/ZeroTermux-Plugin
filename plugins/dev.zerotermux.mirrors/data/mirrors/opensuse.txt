@@ -1,12 +1,43 @@
-# openSUSE mirrors. id|region|label|root=<mirror opensuse root> swaps
-# http(s)://(download|cdn).opensuse.org inside baseurl=/gpgkey= lines of the
-# zypp .repo files; the repo path (tumbleweed/, ports/, distribution/) is
-# kept. Only mirrors carrying the aarch64 ports tree are listed.
+# openSUSE mirrors. id|region|label|root=<mirror opensuse root>;
+# swapped for download.opensuse.org inside baseurl=/gpgkey= lines of zypp
+# repo files; the /ports/aarch64/... path is kept.
+#
+# Source: https://download.opensuse.org mirror list fetched 2026-12-10;
+# only https mirrors, covering the official regions.
 download.opensuse.org|global|openSUSE official|root=https://download.opensuse.org
-mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|root=https://mirrors.tuna.tsinghua.edu.cn/opensuse
-mirrors.nju.edu.cn|china|Nanjing University|root=https://mirrors.nju.edu.cn/opensuse
-mirrors.bfsu.edu.cn|china|BFSU|root=https://mirrors.bfsu.edu.cn/opensuse
-mirror.sjtu.edu.cn|china|Shanghai Jiao Tong|root=https://mirror.sjtu.edu.cn/opensuse
-mirrors.cernet.edu.cn|china|CERNET|root=https://mirrors.cernet.edu.cn/opensuse
-mirrors.zju.edu.cn|china|Zhejiang University|root=https://mirrors.zju.edu.cn/opensuse
-mirror.lzu.edu.cn|china|Lanzhou University|root=https://mirror.lzu.edu.cn/opensuse
+mirrors.tuna.tsinghua.edu.cn|asia|Tsinghua TUNA|root=https://mirrors.tuna.tsinghua.edu.cn/opensuse
+mirrors.ustc.edu.cn|asia|USTC|root=https://mirrors.ustc.edu.cn/opensuse
+mirrors.nju.edu.cn|asia|Nanjing University|root=https://mirrors.nju.edu.cn/opensuse
+mirrors.bfsu.edu.cn|asia|BFSU|root=https://mirrors.bfsu.edu.cn/opensuse
+mr.heru.id|asia|Heru Indonesia|root=https://mr.heru.id/opensuse
+download.opensuse.id|asia|openSUSE Indonesia|root=https://download.opensuse.id
+ftp.jaist.ac.jp|asia|JAIST|root=https://ftp.jaist.ac.jp/pub/Linux/openSUSE
+mirror.hashy0917.net|asia|Hashy0917|root=https://mirror.hashy0917.net/opensuse
+mirror.kakao.com|asia|Kakao Korea|root=https://mirror.kakao.com/opensuse
+free.nchc.org.tw|asia|NCHC Taiwan|root=https://free.nchc.org.tw/opensuse
+mirror.dc.uz|asia|DC.uz Uzbekistan|root=https://mirror.dc.uz/opensuse
+mirror.freedif.org|asia|Freedif Singapore|root=https://mirror.freedif.org/opensuse
+repo.iut.ac.ir|asia|IUT Iran|root=https://repo.iut.ac.ir/repo/opensuse
+ftp.halifax.rwth-aachen.de|europe|RWTH Aachen|root=https://ftp.halifax.rwth-aachen.de/opensuse
+mirrors.dotsrc.org|europe|dotsrc.org|root=https://mirrors.dotsrc.org/opensuse
+ftp.gwdg.de|europe|GWDG|root=https://ftp.gwdg.de/pub/opensuse
+distrohub.kyiv.ua|europe|DistroHub Kyiv|root=https://distrohub.kyiv.ua/opensuse
+opensuse.mirror.liquidtelecom.com|africa|Liquid Telecom Kenya|root=https://opensuse.mirror.liquidtelecom.com
+mirror.tech.africa|africa|Tech Africa|root=https://mirror.tech.africa/opensuse
+mirror.africloud.com|africa|AfricaCloud|root=https://mirror.africloud.com/opensuse
+opensuse.mirror.net.za|africa|NetZA|root=https://opensuse.mirror.net.za
+mirror.csclub.uwaterloo.ca|north-america|Waterloo|root=https://mirror.csclub.uwaterloo.ca/opensuse
+mirror.xenyth.net|north-america|Xenyth|root=https://mirror.xenyth.net/opensuse
+mirror.clarkson.edu|north-america|Clarkson|root=https://mirror.clarkson.edu/opensuse/opensuse
+mirror.fcix.net|north-america|FCIX|root=https://mirror.fcix.net/opensuse
+mirror.latigo.net|north-america|Latigo|root=https://mirror.latigo.net/opensuse/opensuse
+mirror.umd.edu|north-america|UMD|root=https://mirror.umd.edu/opensuse
+mirrors.rit.edu|north-america|RIT|root=https://mirrors.rit.edu/opensuse
+nnenix.mm.fcix.net|north-america|FCIX nnenix|root=https://nnenix.mm.fcix.net/opensuse
+slc-mirror.opensuse.org|north-america|SLC openSUSE|root=https://slc-mirror.opensuse.org
+mirror.math.princeton.edu|north-america|Princeton|root=https://mirror.math.princeton.edu/pub/opensuse-full/opensuse
+linorg.usp.br|south-america|USP Brazil|root=https://linorg.usp.br/opensuse
+mirror.uepg.br|south-america|UEPG Brazil|root=https://mirror.uepg.br/opensuse
+opensuse.c3sl.ufpr.br|south-america|UFPel Brazil|root=https://opensuse.c3sl.ufpr.br
+mirror.cedia.org.ec|south-america|CEDIA Ecuador|root=https://mirror.cedia.org.ec/opensuse
+mirror.aarnet.edu.au|oceania|AARNet|root=https://mirror.aarnet.edu.au/pub/opensuse/opensuse

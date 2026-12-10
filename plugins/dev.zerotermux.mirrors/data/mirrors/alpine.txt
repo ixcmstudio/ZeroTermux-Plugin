@@ -1,13 +1,61 @@
-# Alpine mirrors. id|region|label|main=<url> community=<url>; @V@ is
-# replaced with the release directory (v3.25) at apply time.
-cdn.alpinelinux.org|global|Alpine CDN|main=https://cdn.alpinelinux.org/@V@/main community=https://cdn.alpinelinux.org/@V@/community
-dl-cdn.alpinelinux.org|global|Alpine CDN (dl-cdn)|main=https://dl-cdn.alpinelinux.org/alpine/@V@/main community=https://dl-cdn.alpinelinux.org/alpine/@V@/community
-mirrors.tuna.tsinghua.edu.cn|china|Tsinghua TUNA|main=https://mirrors.tuna.tsinghua.edu.cn/alpine/@V@/main community=https://mirrors.tuna.tsinghua.edu.cn/alpine/@V@/community
-mirrors.aliyun.com|china|Alibaba Cloud|main=https://mirrors.aliyun.com/alpine/@V@/main community=https://mirrors.aliyun.com/alpine/@V@/community
-mirrors.ustc.edu.cn|china|USTC|main=https://mirrors.ustc.edu.cn/alpine/@V@/main community=https://mirrors.ustc.edu.cn/alpine/@V@/community
-mirrors.nju.edu.cn|china|Nanjing University|main=https://mirrors.nju.edu.cn/alpine/@V@/main community=https://mirrors.nju.edu.cn/alpine/@V@/community
-mirrors.bfsu.edu.cn|china|BFSU|main=https://mirrors.bfsu.edu.cn/alpine/@V@/main community=https://mirrors.bfsu.edu.cn/alpine/@V@/community
-mirror.sjtu.edu.cn|china|Shanghai Jiao Tong|main=https://mirror.sjtu.edu.cn/alpine/@V@/main community=https://mirror.sjtu.edu.cn/alpine/@V@/community
-mirrors.huaweicloud.com|china|Huawei Cloud|main=https://mirrors.huaweicloud.com/alpine/@V@/main community=https://mirrors.huaweicloud.com/alpine/@V@/community
-mirrors.cloud.tencent.com|china|Tencent Cloud|main=https://mirrors.cloud.tencent.com/alpine/@V@/main community=https://mirrors.cloud.tencent.com/alpine/@V@/community
-mirrors.cernet.edu.cn|china|CERNET|main=https://mirrors.cernet.edu.cn/alpine/@V@/main community=https://mirrors.cernet.edu.cn/alpine/@V@/community
+# Alpine Linux mirrors (apk). id|region|label|main=<url> community=<url>;
+# @V@ is replaced with the release directory (v3.xx).
+#
+# Source: https://dl-cdn.alpinelinux.org/alpine/MIRRORS.txt fetched 2026-12-10;
+# only https mirrors from the official list.
+cdn.alpinelinux.org|global|Alpine CDN|main=https://cdn.alpinelinux.org/alpine/@V@/main community=https://cdn.alpinelinux.org/alpine/@V@/community
+dl-cdn.alpinelinux.org|global|Alpine dl-cdn|main=https://dl-cdn.alpinelinux.org/alpine/@V@/main community=https://dl-cdn.alpinelinux.org/alpine/@V@/community
+mirrors.edge.kernel.org|global|kernel.org|main=https://mirrors.edge.kernel.org/alpine/@V@/main community=https://mirrors.edge.kernel.org/alpine/@V@/community
+mirror.kumi.systems|global|Kumi Systems|main=https://mirror.kumi.systems/alpine/@V@/main community=https://mirror.kumi.systems/alpine/@V@/community
+mirror.reenigne.net|global|Reenigne|main=https://mirror.reenigne.net/alpine/@V@/main community=https://mirror.reenigne.net/alpine/@V@/community
+ftp.halifax.rwth-aachen.de|europe|RWTH Aachen|main=https://ftp.halifax.rwth-aachen.de/alpine/@V@/main community=https://ftp.halifax.rwth-aachen.de/alpine/@V@/community
+ftp-stud.hs-esslingen.de|europe|HS Esslingen|main=https://ftp-stud.hs-esslingen.de/pub/Mirrors/alpine/@V@/main community=https://ftp-stud.hs-esslingen.de/pub/Mirrors/alpine/@V@/community
+mirror.leaseweb.com|europe|Leaseweb|main=https://mirror.leaseweb.com/alpine/@V@/main community=https://mirror.leaseweb.com/alpine/@V@/community
+mirror.fel.cvut.cz|europe|CVUT|main=https://mirror.fel.cvut.cz/alpine/@V@/main community=https://mirror.fel.cvut.cz/alpine/@V@/community
+mirrors.dotsrc.org|europe|dotsrc.org|main=https://mirrors.dotsrc.org/alpine/@V@/main community=https://mirrors.dotsrc.org/alpine/@V@/community
+pkg.adfinis.com|europe|Adfinis|main=https://pkg.adfinis.com/alpine/@V@/main community=https://pkg.adfinis.com/alpine/@V@/community
+mirrors.ircam.fr|europe|IRCAM|main=https://mirrors.ircam.fr/pub/alpine/@V@/main community=https://mirrors.ircam.fr/pub/alpine/@V@/community
+mirror.ungleich.ch|europe|Ungleich|main=https://mirror.ungleich.ch/mirror/packages/alpine/@V@/main community=https://mirror.ungleich.ch/mirror/packages/alpine/@V@/community
+tux.rainside.sk|europe|Rainside Slovakia|main=https://tux.rainside.sk/alpine/@V@/main community=https://tux.rainside.sk/alpine/@V@/community
+alpine.ethz.ch|europe|ETH Zurich|main=https://alpine.ethz.ch/alpine/@V@/main community=https://alpine.ethz.ch/alpine/@V@/community
+repo.c48.uk|europe|c48.uk|main=https://repo.c48.uk/alpine/@V@/main community=https://repo.c48.uk/alpine/@V@/community
+ftp.ludd.ltu.se|europe|LTU Ludd|main=https://ftp.ludd.ltu.se/mirrors/alpine/@V@/main community=https://ftp.ludd.ltu.se/mirrors/alpine/@V@/community
+ftp.lysator.liu.se|europe|Lysator|main=https://ftp.lysator.liu.se/pub/alpine/@V@/main community=https://ftp.lysator.liu.se/pub/alpine/@V@/community
+mirror.5i.fi|europe|5i.fi|main=https://mirror.5i.fi/alpine/@V@/main community=https://mirror.5i.fi/alpine/@V@/community
+mirror.telepoint.bg|europe|Telepoint Bulgaria|main=https://mirror.telepoint.bg/alpine/@V@/main community=https://mirror.telepoint.bg/alpine/@V@/community
+distrohub.kyiv.ua|europe|DistroHub Kyiv|main=https://distrohub.kyiv.ua/alpine/@V@/main community=https://distrohub.kyiv.ua/alpine/@V@/community
+mirror.clarkson.edu|north-america|Clarkson|main=https://mirror.clarkson.edu/alpine/@V@/main community=https://mirror.clarkson.edu/alpine/@V@/community
+mirror.csclub.uwaterloo.ca|north-america|Waterloo|main=https://mirror.csclub.uwaterloo.ca/alpine/@V@/main community=https://mirror.csclub.uwaterloo.ca/alpine/@V@/community
+mirrors.ocf.berkeley.edu|north-america|Berkeley OCF|main=https://mirrors.ocf.berkeley.edu/alpine/@V@/main community=https://mirrors.ocf.berkeley.edu/alpine/@V@/community
+mirror.fcix.net|north-america|FCIX|main=https://mirror.fcix.net/alpine/@V@/main community=https://mirror.fcix.net/alpine/@V@/community
+mirror.cs.odu.edu|north-america|Old Dominion|main=https://mirror.cs.odu.edu/alpine/@V@/main community=https://mirror.cs.odu.edu/alpine/@V@/community
+mirror.quantum5.ca|north-america|Quantum5|main=https://mirror.quantum5.ca/alpine/@V@/main community=https://mirror.quantum5.ca/alpine/@V@/community
+mirror.dst.ca|north-america|DST Canada|main=https://mirror.dst.ca/alpine/@V@/main community=https://mirror.dst.ca/alpine/@V@/community
+us.mirror.ionos.com|north-america|Ionos US|main=https://us.mirror.ionos.com/linux/distributions/alpine/@V@/main community=https://us.mirror.ionos.com/linux/distributions/alpine/@V@/community
+plug-mirror.rcac.purdue.edu|north-america|Purdue RCAC|main=https://plug-mirror.rcac.purdue.edu/alpine/@V@/main community=https://plug-mirror.rcac.purdue.edu/alpine/@V@/community
+mirror.alwyzon.net|south-america|Alwyzon Brazil|main=https://mirror.alwyzon.net/alpine/@V@/main community=https://mirror.alwyzon.net/alpine/@V@/community
+mirror.uepg.br|south-america|UEPG Brazil|main=https://mirror.uepg.br/alpine/@V@/main community=https://mirror.uepg.br/alpine/@V@/community
+mirror.marwan.ma|africa|Marwan Morocco|main=https://mirror.marwan.ma/alpine/@V@/main community=https://mirror.marwan.ma/alpine/@V@/community
+mirrors.tuna.tsinghua.edu.cn|asia|Tsinghua TUNA|main=https://mirrors.tuna.tsinghua.edu.cn/alpine/@V@/main community=https://mirrors.tuna.tsinghua.edu.cn/alpine/@V@/community
+mirrors.ustc.edu.cn|asia|USTC|main=https://mirrors.ustc.edu.cn/alpine/@V@/main community=https://mirrors.ustc.edu.cn/alpine/@V@/community
+mirrors.nju.edu.cn|asia|Nanjing University|main=https://mirrors.nju.edu.cn/alpine/@V@/main community=https://mirrors.nju.edu.cn/alpine/@V@/community
+mirror.lzu.edu.cn|asia|Lanzhou University|main=https://mirror.lzu.edu.cn/alpine/@V@/main community=https://mirror.lzu.edu.cn/alpine/@V@/community
+mirrors.aliyun.com|asia|Alibaba Cloud|main=https://mirrors.aliyun.com/alpine/@V@/main community=https://mirrors.aliyun.com/alpine/@V@/community
+mirrors.hust.edu.cn|asia|HUST|main=https://mirrors.hust.edu.cn/alpine/@V@/main community=https://mirrors.hust.edu.cn/alpine/@V@/community
+mirror.xtom.com.hk|asia|xTom Hong Kong|main=https://mirror.xtom.com.hk/alpine/@V@/main community=https://mirror.xtom.com.hk/alpine/@V@/community
+alpine.ccns.ncku.edu.tw|asia|NCKU Taiwan|main=https://alpine.ccns.ncku.edu.tw/alpine/@V@/main community=https://alpine.ccns.ncku.edu.tw/alpine/@V@/community
+mirror.twds.com.tw|asia|TWDS Taiwan|main=https://mirror.twds.com.tw/alpine/@V@/main community=https://mirror.twds.com.tw/alpine/@V@/community
+mirror.kku.ac.th|asia|KKU Thailand|main=https://mirror.kku.ac.th/alpine/@V@/main community=https://mirror.kku.ac.th/alpine/@V@/community
+mirror.sabay.com.kh|asia|Sabay Cambodia|main=https://mirror.sabay.com.kh/alpine/@V@/main community=https://mirror.sabay.com.kh/alpine/@V@/community
+mirror.techlabs.co.kr|asia|TechLabs Korea|main=https://mirror.techlabs.co.kr/alpine/@V@/main community=https://mirror.techlabs.co.kr/alpine/@V@/community
+mirror.krfoss.org|asia|KRFOSS Korea|main=https://mirror.krfoss.org/alpine/@V@/main community=https://mirror.krfoss.org/alpine/@V@/community
+ftp.yz.yamagata-u.ac.jp|asia|Yamagata University|main=https://ftp.yz.yamagata-u.ac.jp/pub/linux/alpine/@V@/main community=https://ftp.yz.yamagata-u.ac.jp/pub/linux/alpine/@V@/community
+ftp.udx.icscoe.jp|asia|UDX Japan|main=https://ftp.udx.icscoe.jp/Linux/alpine/@V@/main community=https://ftp.udx.icscoe.jp/Linux/alpine/@V@/community
+mirror.maeen.sa|asia|Maeen Saudi|main=https://mirror.maeen.sa/alpine/@V@/main community=https://mirror.maeen.sa/alpine/@V@/community
+repo.iut.ac.ir|asia|IUT Iran|main=https://repo.iut.ac.ir/repo/alpine/@V@/main community=https://repo.iut.ac.ir/repo/alpine/@V@/community
+mirror.ourhost.az|asia|OurHost Azerbaijan|main=https://mirror.ourhost.az/alpine/@V@/main community=https://mirror.ourhost.az/alpine/@V@/community
+mirror.ihost.md|asia|IHost Moldova|main=https://mirror.ihost.md/alpine/@V@/main community=https://mirror.ihost.md/alpine/@V@/community
+mirror.freedif.org|asia|Freedif Singapore|main=https://mirror.freedif.org/alpine/@V@/main community=https://mirror.freedif.org/alpine/@V@/community
+mirror.aarnet.edu.au|oceania|AARNet|main=https://mirror.aarnet.edu.au/pub/alpine/@V@/main community=https://mirror.aarnet.edu.au/pub/alpine/@V@/community
+mirror.2degrees.nz|oceania|2degrees NZ|main=https://mirror.2degrees.nz/alpine/@V@/main community=https://mirror.2degrees.nz/alpine/@V@/community
+mirror.lagoon.nc|oceania|Lagoon New Caledonia|main=https://mirror.lagoon.nc/alpine/@V@/main community=https://mirror.lagoon.nc/alpine/@V@/community
