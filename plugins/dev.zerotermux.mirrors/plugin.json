@@ -31,6 +31,11 @@
   "license": "Apache-2.0",
   "source": "https://github.com/ixcmstudio/ZeroTermux-Plugin/tree/main/plugins/dev.zerotermux.mirrors",
   "environments": ["termux", "debian", "ubuntu", "kali", "alpine", "arch", "fedora", "rocky", "openeuler", "opensuse", "void"],
+  "requires": {
+    "commands": [
+      {"name": "curl", "packages": {"apt": "curl", "apk": "curl", "dnf": "curl", "pacman": "curl", "zypper": "curl", "xbps": "curl", "pkg": "curl"}}
+    ]
+  },
   "capabilities": ["modify-files", "background", "network"],
   "contributes": {
     "environmentActions": [
