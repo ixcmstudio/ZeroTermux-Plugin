@@ -1,0 +1,33 @@
+[中文](CONTRIBUTING.md) · English
+
+# Submitting a plugin
+
+To share a plugin with other ZeroTermux-Next users, open a pull request against this repository. Once it is reviewed and merged, a maintainer packages it and lists it in the app's plugin market as a community plugin, credited to you.
+
+## Before you start
+
+1. Read [Plugin development](https://github.com/hanxinhao000/ZeroTermux-Next/blob/main/doc/plugins.en.md) and this repository's [AGENTS.md](AGENTS.md) (rules written for AI tools, which people follow too).
+2. If no extension point can do what you need, propose one in a ZeroTermux-Next issue instead of working around it in the plugin.
+3. If the market already has a similar plugin, consider improving that one first.
+
+## Steps
+
+1. Fork this repository and put the plugin in `plugins/<plugin id>/`: `plugin.json`, scripts and data files, `README.md`, and `LICENSE`.
+2. Run `python3 tools/check.py plugins/<plugin id>` until it passes.
+3. Run `python3 tools/pack.py plugins/<plugin id>`, install the package with "Install from file" in the plugin market of a development build, and go through the main actions on every distribution the plugin declares.
+4. Open a pull request and fill in the template: what the plugin does, which files it changes, which distributions and runtimes you tested, and screenshots.
+
+## What review checks
+
+- The manifest is complete, and `capabilities` and `requires` state what the scripts really do.
+- The scripts have no obvious security or privacy problems: they do not collect or send user data, do not download and run remote scripts, and do not touch files unrelated to the feature.
+- Actions that change system configuration can be undone and restore the original state when they fail.
+- The wording is clear and available in English at least, and default behavior does not favor one region.
+- The submitter tested the plugin in the app.
+
+Reviewers may ask for changes. Pull requests without a reply for a long time are closed; you can submit again later.
+
+## After the plugin is listed
+
+- To update it, open a new pull request with a higher `version` and describe the change in the README.
+- To withdraw it, say so in an issue and a maintainer removes it from the market. Maintainers remove plugins with security problems directly and notify the author.
