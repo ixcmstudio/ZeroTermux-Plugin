@@ -1,0 +1,73 @@
+{
+  "schema": 2,
+  "id": "io.github.zhaoymovo.catppuccin",
+  "version": "1.0.2",
+  "minAppVersion": 1,
+  "name": {
+    "en": "Catppuccin color scheme",
+    "zh": "Catppuccin 颜色方案",
+    "fr": "Jeu de couleurs Catppuccin",
+    "id": "Skema warna Catppuccin",
+    "ja": "Catppuccin カラースキーム",
+    "ko": "Catppuccin 색상 테마"
+  },
+  "summary": {
+    "en": "Catppuccin color scheme for terminal",
+    "zh": "用于终端的 Catppuccin 颜色方案",
+    "fr": "Jeu de couleurs Catppuccin pour le terminal",
+    "id": "Skema warna Catppuccin untuk terminal",
+    "ja": "ターミナルへの Catppuccin カラースキーム",
+    "ko": "터미널용 Catppuccin 색상 테마"
+  },
+  "description": {
+    "en": "Provides Catppuccin color schemes (Latte, Frappé, Macchiato, Mocha) for the ZeroTermux-Next terminal.",
+    "zh": "为 ZeroTermux-Next 终端提供 Catppuccin 配色方案（Latte、Frappé、Macchiato、Mocha）。",
+    "fr": "Fournit les jeux de couleurs Catppuccin (Latte, Frappé, Macchiato, Mocha) pour le terminal ZeroTermux-Next.",
+    "id": "Menyediakan skema warna Catppuccin (Latte, Frappé, Macchiato, Mocha) untuk terminal ZeroTermux-Next.",
+    "ja": "ZeroTermux-Next ターミナル向けの Catppuccin カラースキーム（Latte、Frappé、Macchiato、Mocha）を提供します。",
+    "ko": "ZeroTermux-Next 터미널용 Catppuccin 색상 테마(Latte, Frappé, Macchiato, Mocha)를 제공합니다."
+  },
+  "developer": "ZhaoymOvO",
+  "license": "MPL-2.0",
+  "source": "https://github.com/zhaoymovo/ztn-plugin",
+  "contributes": {
+    "colorSchemes": [
+      {
+        "id": "catppuccin-latte",
+        "name": {
+          "en": "Catppuccin Latte (bright)",
+          "zh": "Catppuccin Latte (亮色主题)",
+          "ja": "Catppuccin Latte (明るい)"
+        },
+        "file": "colors/catppuccin-latte.json"
+      },
+      {
+        "id": "catppuccin-frappe",
+        "name": {
+          "en": "Catppuccin Frappé",
+          "zh": "Catppuccin Frappé",
+          "ja": "Catppuccin Frappé"
+        },
+        "file": "colors/catppuccin-frappe.json"
+      },
+      {
+        "id": "catppuccin-macchiato",
+        "name": {
+          "en": "Catppuccin Macchiato",
+          "zh": "Catppuccin Macchiato",
+          "ja": "Catppuccin Macchiato"
+        },
+        "file": "colors/catppuccin-macchiato.json"
+      },
+      {
+        "id": "catppuccin-mocha",
+        "name": {
+          "en": "Catppuccin Mocha",
+          "zh": "Catppuccin Mocha",
+          "ja": "Catppuccin Mocha"
+        },
+        "file": "colors/catppuccin-mocha.json"
+      }
+    ]
+  }
+}
