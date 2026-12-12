@@ -17,7 +17,7 @@ All environments (Termux, PRoot, chroot, chroot-ng, and plugin runtimes).
 
 ## How to Revert
 
-1. Open **Settings -> Terminal -> Color scheme** in ZeroTermux-Next and select another color scheme.
+1. Open **Settings -> Interface and Behavior -> Color Scheme** in ZeroTermux-Next and select another color scheme.
 2. Optionally disable or uninstall this plugin from the plugin details page.
 
 ## License

@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "id": "io.github.zhaoymovo.catppuccin",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "minAppVersion": 1,
   "name": {
     "en": "Catppuccin color scheme",
