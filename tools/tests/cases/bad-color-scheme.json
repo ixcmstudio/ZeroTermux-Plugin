@@ -1,0 +1,42 @@
+{
+  "description": "color scheme with a short ansi list",
+  "manifest": {
+    "schema": 2,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 1,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "contributes": {
+      "colorSchemes": [
+        {
+          "id": "c",
+          "name": {
+            "en": "C"
+          },
+          "file": "colors/c.json"
+        }
+      ]
+    }
+  },
+  "expect": [
+    "ansi must be"
+  ],
+  "files": {
+    "colors/c.json": {
+      "foreground": "#FFF",
+      "background": "#000000",
+      "ansi": []
+    }
+  }
+}

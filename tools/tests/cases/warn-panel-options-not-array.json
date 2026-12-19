@@ -1,0 +1,52 @@
+{
+  "description": "The app ignores non-array options",
+  "manifest": {
+    "schema": 2,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 1,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "contributes": {
+      "panels": [
+        {
+          "id": "p",
+          "title": {
+            "en": "P"
+          },
+          "schema": "panels/p.json",
+          "script": "scripts/p.sh"
+        }
+      ]
+    }
+  },
+  "expect": "ok",
+  "warnings": [
+    "options is not an array"
+  ],
+  "files": {
+    "panels/p.json": {
+      "kind": "form",
+      "fields": [
+        {
+          "key": "k",
+          "type": "choice",
+          "label": {
+            "en": "x"
+          },
+          "options": "a"
+        }
+      ]
+    }
+  }
+}

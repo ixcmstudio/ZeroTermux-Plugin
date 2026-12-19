@@ -1,0 +1,25 @@
+{
+  "description": "The app accepts any integer minAppVersion",
+  "manifest": {
+    "schema": 2,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 0,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case"
+  },
+  "expect": "ok",
+  "warnings": [
+    "below 1"
+  ]
+}

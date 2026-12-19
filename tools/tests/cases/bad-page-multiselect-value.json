@@ -1,0 +1,194 @@
+{
+  "description": "multiselect value is a string list",
+  "manifest": {
+    "schema": 2,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 1,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "contributes": {
+      "pages": [
+        {
+          "id": "main",
+          "title": {
+            "en": "Main"
+          },
+          "file": "pages/main.json",
+          "script": "scripts/page.sh"
+        }
+      ]
+    }
+  },
+  "expect": [
+    "array of strings"
+  ],
+  "files": {
+    "pages/main.json": {
+      "components": [
+        {
+          "type": "heading",
+          "id": "h",
+          "text": {
+            "en": "Title"
+          }
+        },
+        {
+          "type": "info",
+          "id": "i",
+          "label": {
+            "en": "L"
+          },
+          "value": {
+            "en": "V"
+          }
+        },
+        {
+          "type": "action",
+          "id": "a",
+          "title": {
+            "en": "Go"
+          },
+          "icon": "play",
+          "action": {
+            "type": "page",
+            "page": "main"
+          },
+          "value": {
+            "en": "v"
+          }
+        },
+        {
+          "type": "text",
+          "id": "t",
+          "label": {
+            "en": "T"
+          },
+          "multiline": true,
+          "placeholder": {
+            "en": "p"
+          },
+          "value": "x"
+        },
+        {
+          "type": "number",
+          "id": "n",
+          "label": {
+            "en": "N"
+          },
+          "min": 0,
+          "max": 9,
+          "step": 1,
+          "value": 3
+        },
+        {
+          "type": "toggle",
+          "id": "tg",
+          "label": {
+            "en": "Tg"
+          },
+          "value": true
+        },
+        {
+          "type": "radio",
+          "id": "r",
+          "label": {
+            "en": "R"
+          },
+          "options": [
+            {
+              "value": "a",
+              "label": {
+                "en": "A"
+              }
+            }
+          ],
+          "value": "a"
+        },
+        {
+          "type": "multiselect",
+          "id": "ms",
+          "label": {
+            "en": "M"
+          },
+          "options": [
+            {
+              "value": "a",
+              "label": {
+                "en": "A"
+              }
+            }
+          ],
+          "value": "a"
+        },
+        {
+          "type": "slider",
+          "id": "s",
+          "label": {
+            "en": "S"
+          },
+          "min": 0,
+          "max": 10,
+          "step": 2,
+          "value": 4
+        },
+        {
+          "type": "list",
+          "id": "l",
+          "title": {
+            "en": "List"
+          },
+          "action": {
+            "type": "confirm",
+            "text": {
+              "en": "Sure?"
+            },
+            "action": {
+              "type": "submit"
+            }
+          }
+        },
+        {
+          "type": "buttons",
+          "id": "b",
+          "buttons": [
+            {
+              "label": {
+                "en": "Back"
+              },
+              "icon": "back",
+              "action": {
+                "type": "back"
+              }
+            }
+          ]
+        },
+        {
+          "type": "progress",
+          "id": "p",
+          "label": {
+            "en": "P"
+          },
+          "value": 0.5
+        },
+        {
+          "type": "empty",
+          "id": "e",
+          "text": {
+            "en": "Nothing"
+          }
+        }
+      ]
+    }
+  }
+}

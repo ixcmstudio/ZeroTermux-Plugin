@@ -1,0 +1,43 @@
+{
+  "description": "page key target must exist",
+  "manifest": {
+    "schema": 2,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 1,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "contributes": {
+      "extraKeyAdditions": [
+        {
+          "id": "a",
+          "name": {
+            "en": "A"
+          },
+          "keys": [
+            {
+              "type": "page",
+              "page": "zzz",
+              "label": {
+                "en": "Z"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "expect": [
+    "unknown panel or page"
+  ]
+}

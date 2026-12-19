@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: "20"
 
+      # Includes the fixed cases in tools/tests/cases, which pin check.py to the app's parsers.
       - name: Run tooling tests
         run: python3 -m unittest discover -s tools
 
@@ -33,6 +34,8 @@ jobs:
         run: |
           set -euo pipefail
           git ls-files 'plugins/*/plugin.json' | sed 's|/plugin.json$||' | sort -u > /tmp/plugins.txt
+          # An empty list would make the loop pass without checking anything.
+          [ -s /tmp/plugins.txt ] || { echo "no plugins found under plugins/"; exit 1; }
           while read -r dir; do
             [ -z "$dir" ] && continue
             echo "== check $dir"

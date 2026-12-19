@@ -1,0 +1,50 @@
+{
+  "description": "page file allows only components",
+  "manifest": {
+    "schema": 2,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 1,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "contributes": {
+      "pages": [
+        {
+          "id": "main",
+          "title": {
+            "en": "Main"
+          },
+          "file": "pages/main.json",
+          "script": "scripts/page.sh"
+        }
+      ]
+    }
+  },
+  "expect": [
+    "unknown keys"
+  ],
+  "files": {
+    "pages/main.json": {
+      "components": [
+        {
+          "type": "heading",
+          "id": "h",
+          "text": {
+            "en": "x"
+          }
+        }
+      ],
+      "theme": "dark"
+    }
+  }
+}

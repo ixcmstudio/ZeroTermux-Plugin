@@ -1,0 +1,28 @@
+{
+  "description": "The app ignores unknown contributes keys; check.py only warns",
+  "manifest": {
+    "schema": 2,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 1,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "contributes": {
+      "widgets": []
+    }
+  },
+  "expect": "ok",
+  "warnings": [
+    "unknown contributes key"
+  ]
+}

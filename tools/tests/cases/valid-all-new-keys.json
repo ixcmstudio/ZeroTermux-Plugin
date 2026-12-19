@@ -1,0 +1,245 @@
+{
+  "description": "Every contributes key and capability added after the original check.py",
+  "manifest": {
+    "schema": 2,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 1,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "capabilities": [
+      "network",
+      "modify-files",
+      "background",
+      "modify-environment",
+      "notify",
+      "clipboard",
+      "share",
+      "open",
+      "pick-file",
+      "save-file",
+      "vibrate"
+    ],
+    "dependencies": [
+      {
+        "id": "dev.example.other",
+        "minVersion": "1.2.0-beta.1+build5"
+      }
+    ],
+    "exports": [
+      {
+        "id": "do-thing",
+        "script": "scripts/export.sh"
+      }
+    ],
+    "settings": "main",
+    "contributes": {
+      "panels": [
+        {
+          "id": "main",
+          "title": {
+            "en": "Main"
+          },
+          "schema": "panels/main.json",
+          "script": "scripts/panel.sh",
+          "run": "session",
+          "info": {
+            "en": "i"
+          }
+        }
+      ],
+      "colorSchemes": [
+        {
+          "id": "dark",
+          "name": {
+            "en": "Dark"
+          },
+          "script": "scripts/colors.sh"
+        }
+      ],
+      "extraKeys": [
+        {
+          "id": "layout",
+          "name": {
+            "en": "Layout"
+          },
+          "script": "scripts/keys.sh"
+        }
+      ],
+      "extraKeyAdditions": [
+        {
+          "id": "more",
+          "name": {
+            "en": "More"
+          },
+          "keys": [
+            {
+              "type": "text",
+              "text": " ~ "
+            },
+            {
+              "type": "script",
+              "script": "scripts/key.sh",
+              "label": {
+                "en": "Run"
+              },
+              "icon": "play",
+              "run": "background"
+            },
+            {
+              "type": "page",
+              "page": "main",
+              "icon": "settings"
+            }
+          ]
+        }
+      ],
+      "terminalActions": [
+        {
+          "id": "flip",
+          "title": {
+            "en": "Flip"
+          },
+          "script": "scripts/flip.sh",
+          "kind": "toggle",
+          "icon": "terminal",
+          "run": "session"
+        }
+      ],
+      "environmentActions": [
+        {
+          "id": "env",
+          "title": {
+            "en": "Env"
+          },
+          "panel": "main"
+        }
+      ],
+      "infoRows": [
+        {
+          "id": "row",
+          "label": {
+            "en": "Row"
+          },
+          "script": "scripts/row.sh"
+        }
+      ],
+      "runtimes": [
+        {
+          "id": "rt",
+          "name": {
+            "en": "Runtime"
+          },
+          "create": "scripts/c.sh",
+          "start": "scripts/s.sh",
+          "stop": "scripts/x.sh",
+          "status": "scripts/t.sh"
+        }
+      ],
+      "backgroundTasks": [
+        {
+          "id": "task",
+          "title": {
+            "en": "Task"
+          },
+          "script": "scripts/task.sh",
+          "everyMinutes": 15
+        }
+      ],
+      "services": [
+        {
+          "id": "svc",
+          "name": {
+            "en": "Svc"
+          },
+          "script": "scripts/svc.sh"
+        }
+      ],
+      "mcpTools": [
+        {
+          "id": "tool",
+          "name": "do_thing-1",
+          "description": {
+            "en": "Does"
+          },
+          "inputSchema": {
+            "type": "object"
+          },
+          "script": "scripts/tool.sh",
+          "permission": "operate"
+        }
+      ],
+      "hooks": {
+        "environment.created": "scripts/h1.sh",
+        "environment.beforeStart": "scripts/h2.sh",
+        "environment.started": "scripts/h3.sh",
+        "environment.beforeStop": "scripts/h4.sh",
+        "session.opened": "scripts/h5.sh"
+      },
+      "shortcuts": [
+        {
+          "id": "s1",
+          "title": {
+            "en": "S1"
+          },
+          "target": "main",
+          "icon": "play"
+        },
+        {
+          "id": "s2",
+          "title": {
+            "en": "S2"
+          },
+          "target": "flip"
+        },
+        {
+          "id": "s3",
+          "title": {
+            "en": "S3"
+          },
+          "target": "env"
+        }
+      ],
+      "onBoot": [
+        {
+          "id": "boot",
+          "title": {
+            "en": "Boot"
+          },
+          "script": "scripts/boot.sh"
+        },
+        {
+          "id": "boot2",
+          "script": "scripts/boot2.sh"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "api-token",
+          "description": {
+            "en": "Token"
+          }
+        }
+      ],
+      "terminalStatus": {
+        "script": "scripts/status.sh"
+      }
+    }
+  },
+  "expect": "ok",
+  "files": {
+    "panels/main.json": {
+      "kind": "list"
+    }
+  }
+}
