@@ -180,13 +180,13 @@ class SimulatorTest(unittest.TestCase):
         self.assertEqual(res["status"], "completed")
 
     def test_slow_ring_times_out_and_is_cancelled(self):
-        sim = self.sim(limits={"linkBudgetMs": 300})
+        sim = self.sim(limits={"programLinkBudgetMs": 300})
         res = self.region(sim, "slow")
         self.assertEqual(res["trace"]["links"][0]["outcome"], "timeout")
         self.assertEqual(res["status"], "completed")
 
     def test_time_inside_next_is_not_charged_to_the_ring(self):
-        sim = self.sim(limits={"linkBudgetMs": 400})
+        sim = self.sim(limits={"programLinkBudgetMs": 400})
 
         def slow_host(args):
             import time
@@ -334,6 +334,17 @@ class ZtShProtocol3Test(unittest.TestCase):
         self.assertEqual(res["trace"]["links"][0]["outcome"], "modify-result")
         self.assertEqual(res["result"]["a"], {"SH": "1"})
         self.assertTrue(res["result"]["tagged"])
+
+
+class BudgetDefaultsTest(unittest.TestCase):
+    """The host budgets are the fixed numbers from the coordinator: 2 s, 5 s and 10 s."""
+
+    def test_defaults(self):
+        from hostsim import DEFAULT_LIMITS
+        self.assertEqual(DEFAULT_LIMITS["programLinkBudgetMs"], 2000)
+        self.assertEqual(DEFAULT_LIMITS["scriptLinkBudgetMs"], 5000)
+        self.assertEqual(DEFAULT_LIMITS["chainBudgetMs"], 10000)
+        self.assertNotIn("linkBudgetMs", DEFAULT_LIMITS)
 
 
 if __name__ == "__main__":

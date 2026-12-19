@@ -34,8 +34,11 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 PROTOCOL = 3
+# Time budgets (seconds of the ring's own time, see _own): a resident program answers each
+# ring in 2 s; a one-shot script gets 5 s per ring, both stages of a two-stage script together;
+# the whole chain gets 10 s. The coordinator fixed these numbers, keep them in step with the app.
 DEFAULT_LIMITS = {
-    "maxLineBytes": 1 << 20, "linkBudgetMs": 2000, "chainBudgetMs": 5000,
+    "maxLineBytes": 1 << 20, "programLinkBudgetMs": 2000, "scriptLinkBudgetMs": 5000, "chainBudgetMs": 10000,
     "streamLinkBudgetMs": None, "handshakeTimeoutMs": 10000, "idleStopMs": 300000,
     "maxInFlight": 16,
 }
@@ -1019,7 +1022,7 @@ class _Invocation:
 
     def _wait_own(self, link, inst, rid, slot):
         """Waits for the hook/invoke answer, charging only the ring's own time (doc 5.7)."""
-        budget = self.sim.limits["linkBudgetMs"]
+        budget = self.sim.limits["programLinkBudgetMs"]
         started = time.monotonic()
         while True:
             if slot["event"].wait(0.01):
@@ -1047,7 +1050,7 @@ class _Invocation:
         link.invocation = "%s-%d" % (self.id, link.index)
         inst.invocations[link.invocation] = link
         params = {"invocation": link.invocation, "region": self.region, "args": args,
-                  "context": self.context, "deadlineMs": self.sim.limits["linkBudgetMs"]}
+                  "context": self.context, "deadlineMs": self.sim.limits["programLinkBudgetMs"]}
         rid, slot = inst.request_async("hook/invoke", params)
         outcome, failure = None, None
         try:
@@ -1056,7 +1059,7 @@ class _Invocation:
             self.own_total_ms += own
         except HostTimeout:
             failure = ("timeout", None)
-            entry["ownMs"] = self.sim.limits["linkBudgetMs"]
+            entry["ownMs"] = self.sim.limits["programLinkBudgetMs"]
             self.own_total_ms += entry["ownMs"]
         except RpcErr as err:
             failure = ("failed", ("error", "%s %s" % (err.code, err.message)))
@@ -1143,7 +1146,7 @@ class _Invocation:
         phases = link.item.get("phases", [])
         script, own_ms = link.item["script"], 0.0
         base = {"invocation": self.id, "region": self.region, "context": self.context}
-        budget_s = sim.limits["linkBudgetMs"] / 1000
+        budget_s = sim.limits["scriptLinkBudgetMs"] / 1000
 
         def stage(method, params):
             nonlocal own_ms
@@ -1164,7 +1167,7 @@ class _Invocation:
         use_args = args
         if "before" in phases:
             outcome, failure = stage("intercept/before", dict(
-                base, args=args, deadlineMs=sim.limits["linkBudgetMs"]))
+                base, args=args, deadlineMs=sim.limits["scriptLinkBudgetMs"]))
             kind, payload = self._judge(link, entry, outcome, failure)
             if kind == "cancel":
                 close()
@@ -1184,7 +1187,7 @@ class _Invocation:
             close()
             raise
         if "after" in phases:
-            params = dict(base, phase="after", args=use_args, deadlineMs=sim.limits["linkBudgetMs"])
+            params = dict(base, phase="after", args=use_args, deadlineMs=sim.limits["scriptLinkBudgetMs"])
             if host_error is None:
                 params["result"] = result
             else:
@@ -1222,8 +1225,8 @@ class _Invocation:
                 sim.once_call(link.item["script"], "intercept/after",
                               {"invocation": self.id, "region": self.region, "context": self.context,
                                "phase": "after", "args": args, "result": result,
-                               "deadlineMs": sim.limits["linkBudgetMs"]},
-                              sim.limits["linkBudgetMs"] / 1000)
+                               "deadlineMs": sim.limits["scriptLinkBudgetMs"]},
+                              sim.limits["scriptLinkBudgetMs"] / 1000)
             except (HostTimeout, RpcErr) as exc:
                 entry["outcome"] = "failed" if isinstance(exc, RpcErr) else "timeout"
                 return result
