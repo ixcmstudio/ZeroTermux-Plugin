@@ -1,0 +1,7 @@
+[
+ {"sleep": 0.3},
+ {"region": "session.output@1",
+  "args": {"session": {"id": 1, "environmentId": 1, "title": "bash"}, "bytes": "Y29tcGlsZTogZXJyb3I6IG1pc3Npbmcgc2VtaWNvbG9uCg=="},
+  "context": {"origin": "system", "sessionId": 1, "seq": 0}},
+ {"sleep": 0.3}
+]

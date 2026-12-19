@@ -1,0 +1,29 @@
+{
+  "schema": 3,
+  "id": "dev.zerotermux.example.gestures",
+  "version": "1.0.0",
+  "minAppVersion": 5,
+  "name": {"en": "Gestures and toolbar (example)", "zh": "手势与工具栏（示例）"},
+  "summary": {"en": "Swipe down to send clear, and a Paste button in the toolbar.", "zh": "下滑发送 clear，并在工具栏加一个粘贴按钮。"},
+  "description": {"en": "Demonstrates static terminal gesture and toolbar changes that only use the host's fixed actions. Not published.", "zh": "演示只使用宿主固定动作的终端手势与工具栏改动。不上架。"},
+  "developer": "ZeroTermux",
+  "license": "Apache-2.0",
+  "source": "https://github.com/ixcmstudio/ZeroTermux-Plugin",
+  "intercepts": [
+    {"region": "terminal.gesture@1", "may": ["modify-result"], "experimental": true},
+    {"region": "terminal.toolbar@1", "may": ["modify-result"], "experimental": true}
+  ],
+  "contributes": {
+    "terminalGestures": {
+      "bindings": [
+        {"gesture": "swipe-down", "action": {"kind": "send-text", "text": "clear\r"}}
+      ]
+    },
+    "terminalToolbar": {
+      "add": [
+        {"id": "paste-text", "label": {"en": "Paste", "zh": "粘贴"}, "icon": "paste",
+         "action": {"kind": "host-command", "command": "paste"}, "after": null}
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "format": "terminal-layout@1",
+  "portrait": {"type": "column", "id": "root", "children": [
+    {"type": "keys", "id": "keys"},
+    {"type": "toolbar", "id": "bar"},
+    {"type": "statusLines", "id": "status"},
+    {"type": "terminal", "id": "term", "weight": 1}
+  ]}
+}

@@ -1,0 +1,23 @@
+{
+  "schema": 3,
+  "id": "dev.zerotermux.example.uppercase",
+  "version": "1.0.0",
+  "minAppVersion": 5,
+  "name": {"en": "Highlight errors (example)", "zh": "高亮错误（示例）"},
+  "summary": {"en": "Shows the word error as ERROR on the screen.", "zh": "在屏幕上把 error 显示为 ERROR。"},
+  "description": {"en": "Demonstrates a synchronous rewrite of session output. Only the user's screen changes; the AI assistant, MCP clients and the remote web page still see the original output. Not published.", "zh": "演示对会话输出的同步改写。只有用户屏幕上的内容改变，AI 助手、MCP 客户端与远程网页读到的仍是原文。不上架。"},
+  "developer": "ZeroTermux",
+  "license": "Apache-2.0",
+  "source": "https://github.com/ixcmstudio/ZeroTermux-Plugin",
+  "requires": {
+    "commands": [
+      {"name": "python3", "packages": {"apt": "python3", "apk": "python3", "dnf": "python3", "xbps": "python3"}}
+    ]
+  },
+  "intercepts": [
+    {"region": "session.output@1", "may": ["modify-args"], "experimental": true}
+  ],
+  "contributes": {
+    "program": {"script": "bin/main.sh", "activation": ["region:session.output@1"]}
+  }
+}
