@@ -14,8 +14,17 @@ jobs:
         with:
           python-version: "3.x"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - name: Run tooling tests
         run: python3 -m unittest discover -s tools
+
+      - name: Run SDK tests
+        run: |
+          python3 -m unittest discover -s sdk/python/tests
+          node --test sdk/node/test/sdk.test.js
 
       # Every plugin is checked and packed on every push and pull request;
       # there is no diff-based selection.
