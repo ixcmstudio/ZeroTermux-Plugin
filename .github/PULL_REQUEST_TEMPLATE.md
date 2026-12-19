@@ -17,6 +17,7 @@
 
 ## Checklist / 检查
 
+- [ ] If AI tools were used, they read all documents and source code of this repository and of ZeroTermux-Next before starting / 用了 AI 工具时，动手前已让它读完本仓库和 ZeroTermux-Next 的全部文档与源码
 - [ ] `python3 tools/check.py plugins/<id>` passes / 通过
 - [ ] Installed with "Install from file" and used in the app / 在应用里用“从文件安装”装上并实际用过
 - [ ] Actions that change system configuration restore the original state on failure / 改系统配置的操作失败时恢复原样
