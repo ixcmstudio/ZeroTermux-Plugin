@@ -93,10 +93,12 @@ class SdkContract:
         seen = {}
         res = sim.invoke_region("environment.start@1", dict(BASE_ARGS, variables={}),
                                 impl=lambda a: seen.update(a) or {"state": "running"})
-        self.assertEqual(seen["variables"], {"ONCE": "1"})
-        self.assertEqual(res["result"], {"state": "running", "tagged": True})
+        self.assertEqual(seen["variables"], {"ONCE": "1"})  # the before stage changed the arguments
+        self.assertEqual(res["result"], {"state": "running"})
         link = res["trace"]["links"][0]
-        self.assertEqual((link["outcome"], link["form"]), ("modify-result", "script"))
+        self.assertEqual((link["outcome"], link["form"]), ("modify-args", "script"))
+        logged = [e for e in sim.logs if e.get("message") == "environment started"]
+        self.assertEqual(logged[-1]["data"], {"result": {"state": "running"}})  # the after stage got the result
 
     def test_one_shot_after_stage_gets_host_failure(self):
         sim = self.sim()

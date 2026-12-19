@@ -39,7 +39,7 @@ PROTOCOL = 3
 # the whole chain gets 10 s. The coordinator fixed these numbers, keep them in step with the app.
 DEFAULT_LIMITS = {
     "maxLineBytes": 1 << 20, "programLinkBudgetMs": 2000, "scriptLinkBudgetMs": 5000, "chainBudgetMs": 10000,
-    "streamLinkBudgetMs": None, "handshakeTimeoutMs": 10000, "idleStopMs": 300000,
+    "streamLinkBudgetMs": 40, "handshakeTimeoutMs": 10000, "idleStopMs": 300000,
     "maxInFlight": 16,
 }
 SHUTDOWN_MS = 5000
@@ -75,23 +75,33 @@ CALL_DEADLINE_S = {
 RESIDENT_CALLS = ("runtime/start", "service/start", "status/start", "ui/load")
 STORAGE_KEY_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-")
 
-# The real contracts live in the app (doc/schema/regions). This table keeps
-# just enough of them to apply the rules of doc 5.3 and 5.4.
+# The real contracts live in the app (doc/schema/regions). This table keeps the
+# fields the rules of doc 5.3 and 5.4 need: the category, the behaviors with their
+# sensitivity and experimental marks, and which fields are read-only, append-only or
+# modifiable (arguments and results alike). Regenerate it from the app's JSON when a
+# region changes.
 DEFAULT_REGIONS = {
-    "session.open@1": {"category": "blocking", "offers": list(BEHAVIORS),
-                       "readonly": ["environment"], "appendonly": []},
-    "environment.start@1": {"category": "blocking", "offers": list(BEHAVIORS),
-                            "readonly": ["environment"], "appendonly": []},
-    "session.close@1": {"category": "notification", "offers": ["observe"],
-                        "readonly": [], "appendonly": []},
-    "terminal.status@1": {"category": "surface", "offers": ["modify-result"],
-                          "readonly": [], "appendonly": ["lines"]},
-    "terminal.menu@1": {"category": "surface", "offers": ["modify-result"],
-                        "readonly": [], "appendonly": ["items"]},
-    "settings.entries@1": {"category": "surface", "offers": ["modify-result"],
-                           "readonly": [], "appendonly": ["entries"]},
-    "session.output@1": {"category": "streaming", "offers": ["observe"],
-                         "readonly": [], "appendonly": []},
+    'environment.create@1': {'category': 'blocking', 'sensitivity': 'sensitive', 'experimental': False, 'offers': ['observe', 'modify-args', 'cancel'], 'behaviors': {'observe': {'sensitivity': 'normal', 'experimental': False}, 'modify-args': {'sensitivity': 'sensitive', 'experimental': False}, 'cancel': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['distribution', 'runtime', 'pluginRuntime'], 'appendonly': [], 'modifiable': ['name', 'profile']},
+    'environment.details@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': False, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['environment'], 'appendonly': ['rows'], 'modifiable': []},
+    'environment.start@1': {'category': 'blocking', 'sensitivity': 'sensitive', 'experimental': False, 'offers': ['observe', 'modify-args', 'cancel', 'replace'], 'behaviors': {'observe': {'sensitivity': 'normal', 'experimental': False}, 'modify-args': {'sensitivity': 'sensitive', 'experimental': False}, 'cancel': {'sensitivity': 'normal', 'experimental': False}, 'replace': {'sensitivity': 'sensitive', 'experimental': False}}, 'readonly': ['environment'], 'appendonly': ['variables', 'binds'], 'modifiable': []},
+    'environment.stop@1': {'category': 'blocking', 'sensitivity': 'sensitive', 'experimental': False, 'offers': ['observe', 'replace'], 'behaviors': {'observe': {'sensitivity': 'normal', 'experimental': False}, 'replace': {'sensitivity': 'sensitive', 'experimental': False}}, 'readonly': ['environment'], 'appendonly': [], 'modifiable': []},
+    'home.entries@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': False, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': [], 'appendonly': ['entries'], 'modifiable': []},
+    'plugin.settings@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': False, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['plugin'], 'appendonly': [], 'modifiable': ['opens']},
+    'session.close@1': {'category': 'notification', 'sensitivity': 'normal', 'experimental': False, 'offers': ['observe'], 'behaviors': {'observe': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['session'], 'appendonly': [], 'modifiable': []},
+    'session.input@1': {'category': 'streaming', 'sensitivity': 'high-risk', 'experimental': True, 'offers': ['observe', 'modify-args', 'cancel'], 'behaviors': {'observe': {'sensitivity': 'high-risk', 'experimental': False}, 'modify-args': {'sensitivity': 'high-risk', 'experimental': False}, 'cancel': {'sensitivity': 'high-risk', 'experimental': False}}, 'readonly': ['session'], 'appendonly': [], 'modifiable': ['bytes']},
+    'session.open@1': {'category': 'blocking', 'sensitivity': 'sensitive', 'experimental': False, 'offers': ['observe', 'modify-args', 'cancel', 'replace'], 'behaviors': {'observe': {'sensitivity': 'normal', 'experimental': False}, 'modify-args': {'sensitivity': 'sensitive', 'experimental': False}, 'cancel': {'sensitivity': 'normal', 'experimental': False}, 'replace': {'sensitivity': 'sensitive', 'experimental': False}}, 'readonly': ['environment'], 'appendonly': [], 'modifiable': ['command', 'workingDirectory', 'variables', 'title']},
+    'session.output@1': {'category': 'streaming', 'sensitivity': 'high-risk', 'experimental': False, 'offers': ['observe', 'modify-args'], 'behaviors': {'observe': {'sensitivity': 'high-risk', 'experimental': False}, 'modify-args': {'sensitivity': 'high-risk', 'experimental': True}}, 'readonly': ['session'], 'appendonly': [], 'modifiable': ['bytes']},
+    'settings.entries@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': False, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': [], 'appendonly': ['rows'], 'modifiable': []},
+    'terminal.colorScheme@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': False, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['environment'], 'appendonly': ['schemes'], 'modifiable': []},
+    'terminal.decorations@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': True, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['environment', 'session'], 'appendonly': ['rules'], 'modifiable': []},
+    'terminal.gesture@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': True, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['environment', 'session'], 'appendonly': [], 'modifiable': ['bindings', 'selection']},
+    'terminal.keyboard@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': True, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['environment', 'session'], 'appendonly': [], 'modifiable': ['showOnOpen', 'suggestions', 'keys']},
+    'terminal.keys@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': False, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['environment'], 'appendonly': ['layouts', 'additions'], 'modifiable': []},
+    'terminal.layout@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': True, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['environment', 'session'], 'appendonly': ['layouts'], 'modifiable': []},
+    'terminal.menu@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': False, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['environment', 'session'], 'appendonly': ['entries'], 'modifiable': []},
+    'terminal.render@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': True, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['environment', 'session'], 'appendonly': ['renderers'], 'modifiable': []},
+    'terminal.status@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': False, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['environment', 'session'], 'appendonly': ['lines'], 'modifiable': []},
+    'terminal.toolbar@1': {'category': 'surface', 'sensitivity': 'normal', 'experimental': True, 'offers': ['modify-result'], 'behaviors': {'modify-result': {'sensitivity': 'normal', 'experimental': False}}, 'readonly': ['environment', 'session'], 'appendonly': [], 'modifiable': ['items']},
 }
 
 

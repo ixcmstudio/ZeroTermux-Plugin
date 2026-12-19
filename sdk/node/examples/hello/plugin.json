@@ -11,7 +11,7 @@
   "capabilities": ["storage"],
   "intercepts": [
     {"region": "session.open@1", "may": ["observe", "modify-args"]},
-    {"region": "environment.start@1", "may": ["modify-args", "modify-result"], "script": "once.js", "phases": ["before", "after"]}
+    {"region": "environment.start@1", "may": ["modify-args"], "script": "once.js", "phases": ["before", "after"]}
   ],
   "contributes": {
     "program": {"script": "main.js"},

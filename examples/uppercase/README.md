@@ -28,8 +28,7 @@ python3 tools/hostsim.py examples/uppercase --steps examples/uppercase/steps.jso
 
 The step sends one chunk, `compile: error: missing semicolon`. What the run shows:
 
-- The program starts, completes the handshake and answers the `hook/invoke`.
-- The simulator does not rewrite: its region catalog offers only `observe` for `session.output@1`, so the trace records `failed` with `beyond-registration`, and `streamLinkBudgetMs` is null as in the host's current limits. The chunk is passed on unchanged.
-- The rewrite itself was checked by calling `rewrite` directly with the same bytes: the result is `compile: ERROR: missing semicolon`.
+- The program starts, completes the handshake and answers the `hook/invoke` with a new `args.bytes`.
+- The simulator applies the rewrite. Its region table follows the app's contract for `session.output@1` (`observe` and `modify-args`, `streamLinkBudgetMs` 40 ms per ring), so the trace records `outcome: modify-args` and the output is `compile: ERROR: missing semicolon`.
 
 The rewrite on screen needs the development build of the app.
