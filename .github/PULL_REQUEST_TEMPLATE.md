@@ -7,6 +7,11 @@
 
 ## What it does / 做什么
 
+## Why it is needed / 为什么需要
+
+<!-- What problem it solves, on which device, environment, and app version; which parts of ZeroTermux-Next and existing plugins you checked, and why they cannot do it.
+     要解决什么问题，出现在哪个设备、环境和应用版本上；查过 ZeroTermux-Next 和已有插件的哪些地方，为什么它们做不到。 -->
+
 ## Files it changes in the environment / 会改环境里的哪些文件
 
 ## Tested on / 测过的环境
