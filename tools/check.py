@@ -1562,14 +1562,267 @@ def as_list(value):
     return value if isinstance(value, list) else []
 
 
+# Limits of the app's linear-time engine (DecorationPattern.kt): the compiled program, including
+# the final match instruction, and the largest count in {n,m}.
+PATTERN_PROGRAM_LIMIT = 256
+PATTERN_REPEAT_LIMIT = 100
+
+
+class _PatternRejected(Exception):
+    pass
+
+
+def _pattern_hex(text):
+    # Kotlin's toIntOrNull(16): an optional sign, then at least one ASCII hex digit.
+    if not re.fullmatch(r"[+-]?[0-9A-Fa-f]+", text):
+        raise _PatternRejected(text)
+    return int(text, 16)
+
+
+class _PatternParser:
+    """The app's pattern grammar (DecorationPattern.kt, Parser). Builds only the shape the size needs."""
+
+    def __init__(self, pattern):
+        self.p = pattern
+        self.n = len(pattern)
+        self.i = 0
+
+    def fail(self):
+        raise _PatternRejected(self.p)
+
+    def parse(self):
+        if self.p.startswith("(?i)"):
+            self.i = 4
+        tree = self.alternation()
+        if self.i < self.n:
+            self.fail()
+        return tree
+
+    def alternation(self):
+        items = [self.concat()]
+        while self.i < self.n and self.p[self.i] == "|":
+            self.i += 1
+            items.append(self.concat())
+        return items[0] if len(items) == 1 else ("alt", items)
+
+    def concat(self):
+        items = []
+        while self.i < self.n and self.p[self.i] not in "|)":
+            if self.p.startswith("\\Q", self.i):
+                self.quoted(items)
+                continue
+            items.append(self.repeat(self.atom()))
+        return items[0] if len(items) == 1 else ("concat", items)
+
+    def quoted(self, items):
+        self.i += 2
+        end = self.p.find("\\E", self.i)
+        if end < 0:
+            end = self.n
+        items.extend([("chars",)] * (end - self.i))
+        self.i = end if end == self.n else end + 2
+
+    def repeat(self, item):
+        if self.i >= self.n:
+            return item
+        c = self.p[self.i]
+        if c in "*+?":
+            self.i += 1
+            lo, hi = (0, -1) if c == "*" else (1, -1) if c == "+" else (0, 1)
+        elif c == "{":
+            lo, hi = self.counted()
+        else:
+            return item
+        if item[0] == "assert":
+            self.fail()
+        if self.i < self.n and self.p[self.i] == "?":
+            self.i += 1
+        elif self.i < self.n and self.p[self.i] == "+":
+            self.fail()
+        if self.i < self.n and self.p[self.i] in "*+?{":
+            self.fail()
+        return ("repeat", item, lo, hi)
+
+    def counted(self):
+        self.i += 1
+        lo = self.number()
+        if lo is None:
+            self.fail()
+        hi = lo
+        if self.i < self.n and self.p[self.i] == ",":
+            self.i += 1
+            hi = self.number()
+            if hi is None:
+                hi = -1
+        if self.i >= self.n or self.p[self.i] != "}":
+            self.fail()
+        self.i += 1
+        if lo > PATTERN_REPEAT_LIMIT or hi > PATTERN_REPEAT_LIMIT or 0 <= hi < lo:
+            self.fail()
+        return lo, hi
+
+    def number(self):
+        start = self.i
+        while self.i < self.n and "0" <= self.p[self.i] <= "9":
+            self.i += 1
+        if self.i == start or self.i - start > 4:
+            return None
+        return int(self.p[start:self.i])
+
+    def atom(self):
+        c = self.p[self.i]
+        if c == "(":
+            return self.group()
+        if c == "[":
+            self.char_class()
+            return ("chars",)
+        if c == "\\":
+            return self.escape()
+        if c in "*+?{":
+            self.fail()
+        self.i += 1
+        if c == ".":
+            return ("any",)
+        return ("assert",) if c in "^$" else ("chars",)
+
+    def group(self):
+        self.i += 1
+        if self.p.startswith("?:", self.i):
+            self.i += 2
+        elif self.p.startswith("?<", self.i) and self.i + 2 < self.n and _is_letter(self.p[self.i + 2]):
+            close = self.p.find(">", self.i)
+            if close < 0 or not all(_is_letter(ch) or _is_digit(ch) for ch in self.p[self.i + 2:close]):
+                self.fail()
+            self.i = close + 1
+        elif self.i < self.n and self.p[self.i] == "?":
+            self.fail()
+        # A group returns its contents as they are, so (^)* is still a quantified anchor.
+        inner = self.alternation()
+        if self.i >= self.n or self.p[self.i] != ")":
+            self.fail()
+        self.i += 1
+        return inner
+
+    def escape(self):
+        self.i += 1
+        if self.i >= self.n:
+            self.fail()
+        c = self.p[self.i]
+        self.i += 1
+        if c in "dDwWsS":
+            return ("chars",)
+        if c in "bBAzZ":
+            return ("assert",)
+        self.i -= 1
+        self.escaped_char()
+        return ("chars",)
+
+    def escaped_char(self):
+        c = self.p[self.i]
+        self.i += 1
+        if c in "tnrfae":
+            return 0
+        if c == "x":
+            return self.hex_value()
+        if c == "u":
+            return self.fixed_hex(4)
+        if _is_letter(c) or _is_digit(c):
+            self.fail()
+        return 0
+
+    def hex_value(self):
+        if self.i < self.n and self.p[self.i] == "{":
+            close = self.p.find("}", self.i)
+            if close < 0 or close == self.i + 1 or close - self.i > 5:
+                self.fail()
+            value = _pattern_hex(self.p[self.i + 1:close])
+            if value > 0xFFFF:
+                self.fail()
+            self.i = close + 1
+            return value
+        return self.fixed_hex(2)
+
+    def fixed_hex(self, digits):
+        if self.i + digits > self.n:
+            self.fail()
+        value = _pattern_hex(self.p[self.i:self.i + digits])
+        self.i += digits
+        return value
+
+    def char_class(self):
+        self.i += 1
+        if self.i < self.n and self.p[self.i] == "^":
+            self.i += 1
+        first = True
+        while True:
+            if self.i >= self.n:
+                self.fail()
+            c = self.p[self.i]
+            if c == "]" and not first:
+                self.i += 1
+                return
+            if c in "][" or self.p.startswith("&&", self.i):
+                self.fail()
+            first = False
+            low = self.class_member()
+            if low is None:
+                continue
+            if self.i + 1 < self.n and self.p[self.i] == "-" and self.p[self.i + 1] != "]":
+                self.i += 1
+                high = self.class_member()
+                if high is None or high < low:
+                    self.fail()
+
+    def class_member(self):
+        """One member's code, or None after a shorthand such as \\d was taken."""
+        if self.p[self.i] != "\\":
+            self.i += 1
+            return ord(self.p[self.i - 1])
+        self.i += 1
+        if self.i >= self.n:
+            self.fail()
+        if self.p[self.i] in "dDwWsS":
+            self.i += 1
+            return None
+        return self.escaped_char()
+
+
+def _is_letter(ch):
+    return "a" <= ch <= "z" or "A" <= ch <= "Z"
+
+
+def _is_digit(ch):
+    return "0" <= ch <= "9"
+
+
+def _pattern_program_size(node):
+    """Instructions the app's compiler emits for [node], without emitting them (repeats can be huge)."""
+    kind = node[0]
+    if kind in ("chars", "any", "assert"):
+        return 1
+    if kind == "concat":
+        return sum(_pattern_program_size(item) for item in node[1])
+    if kind == "alt":
+        items = node[1]
+        return sum(_pattern_program_size(item) for item in items) + 2 * (len(items) - 1)
+    _, item, lo, hi = node
+    size = _pattern_program_size(item)
+    if hi < 0:
+        # e+ is the copies plus one loop split; e* is a split, the body and a jump back.
+        return lo * size + 1 if lo > 0 else size + 2
+    return lo * size + (hi - lo) * (size + 1)
+
+
 def valid_decoration_pattern(pattern):
+    """Whether the app's DecorationPattern accepts [pattern]: its syntax, length and program size."""
     if not pattern or utf16_length(pattern) > PATTERN_LIMIT:
         return False
     try:
-        re.compile(pattern)
-    except re.error:
+        tree = _PatternParser(pattern).parse()
+    except _PatternRejected:
         return False
-    return True
+    # The compiler appends one match instruction and fails once the program passes the limit.
+    return _pattern_program_size(tree) + 1 <= PATTERN_PROGRAM_LIMIT
 
 
 class _Schema3:
