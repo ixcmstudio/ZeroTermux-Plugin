@@ -11,18 +11,33 @@ one resident program using the main parts of protocol 3:
 | Observation | `intercepts`: `session.open@1` with `observe` | Calls `hook/next` unchanged and writes a log line |
 | Surface update | `surface/update` on `terminal.status@1` | Shows the count in the status line |
 | Page update | `ui/load`, `ui/update`, `ui/event` on `pages/counter.json` | The page shows the count; Reset sets it to 0 |
-| Settings row | `settingsEntries` with `kind: page` | Opens the page from the settings list |
+| Settings row | `settingsEntries` with `kind: page`, `settings` | Opens the page from the settings list and from the plugin's detail page |
 
 ## Files
 
 - `plugin.json`: the schema 3 manifest. It lists every interception and both capabilities the program uses.
 - `bin/main.sh`: the launcher. The host starts programs with `/bin/sh`, so this hands over to `python3`.
-- `main.py`: the program. It imports the Python SDK from `sdk/python` in this repository.
+- `main.py`: the program. It imports the Python SDK from `lib/`.
+- `lib/zerotermux.py`: a copy of the Python SDK, `sdk/python/zerotermux.py` in the
+  ZeroTermux-Next repository. The package carries it, so the plugin runs on a device
+  without the repository. Keep the copy identical to the SDK when the SDK changes.
 - `pages/counter.json`: the page components.
 - `steps.json`: the steps for the host simulator.
 
-To package the example outside this repository, copy `sdk/python/zerotermux.py`
-next to `main.py` and change the `sys.path` line to match.
+## Install on a device
+
+Build the package from the repository root, then copy it to the device:
+
+```sh
+python3 tools/pack.py examples/counter
+```
+
+This writes `build/dev.zerotermux.example.counter-1.0.1.ztplugin`. In the
+development build of the app, open the plugin page, choose "Add plugin" in the
+top bar, then "Install from file" and pick that file. The install confirmation
+lists the capabilities (storage, read sessions) and the interceptions. Open the
+plugin's detail page to reach the counter page. The program needs `python3`,
+which is declared under `requires`.
 
 ## Run it with the host simulator
 
@@ -65,9 +80,9 @@ their read and write, and the final count was wrong (2 instead of 1). The
 program now updates the count under one lock.
 
 Other checks on the same branch: `tools/test_hostsim.py` (35 tests, 3 skipped)
-and the Python SDK tests (9 tests) pass. `tools/check.py` only validates schema 2
-manifests, so it reports problems for this schema 3 example and is not a check
-for it yet.
+and the Python SDK tests (9 tests) pass. `tools/check.py` reports no format
+errors for this manifest. It reports two intake items that apply to publishing
+only: the directory name does not match the plugin id, and there is no LICENSE file.
 
 Not exercised here: the `ui/closed` notification, `environment.started`
 activation, and the `terminal.status@1` line shape. That shape comes from the
@@ -75,5 +90,6 @@ app's region contract, which is not in this repository.
 
 ## Limits
 
-- The example is for reading and for the simulator. It is not a plugin to install.
+- The example is for reading, for the simulator, and for trying the protocol 3
+  features on a device. It is not published to the plugin market.
 - Texts are in English and Chinese only. The other interface languages are not provided.

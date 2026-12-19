@@ -9,7 +9,7 @@ import os
 import sys
 import threading
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sdk", "python"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 from zerotermux import Plugin  # noqa: E402
 
 COUNT_KEY = "opened"          # storage key, kept across restarts and updates
