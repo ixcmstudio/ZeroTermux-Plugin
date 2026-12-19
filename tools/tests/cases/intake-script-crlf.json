@@ -1,5 +1,5 @@
 {
-  "description": "check.py refuses an empty packages object; the app accepts it",
+  "description": "Script line endings are an intake requirement",
   "manifest": {
     "schema": 2,
     "id": "case.plugin",
@@ -17,17 +17,23 @@
     "developer": "tester",
     "license": "Apache-2.0",
     "source": "https://example.com/case",
-    "requires": {
-      "commands": [
+    "contributes": {
+      "infoRows": [
         {
-          "name": "git",
-          "packages": {}
+          "id": "r",
+          "label": {
+            "en": "R"
+          },
+          "script": "scripts/r.sh"
         }
       ]
     }
   },
-  "expect": [
-    "must not be empty"
+  "expect": "ok",
+  "intake": [
+    "LF"
   ],
-  "appAccepts": true
+  "files": {
+    "scripts/r.sh": "#!/bin/sh\r\n:\r\n"
+  }
 }

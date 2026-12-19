@@ -6,9 +6,12 @@ Usage: python3 tools/check.py plugins/<plugin-id>
 Checks the manifest (plugin.json), referenced files, protocol data files
 (color schemes, extra-keys layouts, panel schemas), package rules from
 doc/plugins.md, and gives scripts a first-pass lint (LF endings, `sh -n`,
-a small set of bash-only constructs). Exit status is 0 when no problems
-were found, 1 otherwise; every problem is printed as one line, and all
-problems are listed rather than only the first.
+a small set of bash-only constructs). Findings come in three tiers: format
+errors (the app rejects the package), intake requirements (repository rules
+such as README, LICENSE and script lint) and warnings (the app accepts or
+ignores it, but it is probably a mistake). Exit status is 1 when there is a
+format error or an intake requirement problem, 0 otherwise; warnings never
+change it. Every finding is one line and all are listed, not only the first.
 
 The manifest, data-file and package rules mirror the app's parsers; see
 tools/CHECK_PARITY.md for the rule-by-rule correspondence.
@@ -24,7 +27,7 @@ from xml.etree import ElementTree
 
 # Every rule below mirrors the app (ZeroTermux-Next, plugins/data/PluginManifestParser.kt,
 # PluginDataFiles.kt, PluginPages.kt, PluginPackages.kt). tools/CHECK_PARITY.md lists the
-# rule-by-rule correspondence and the few places where this tool is deliberately stricter.
+# rule-by-rule correspondence, the warnings and the intake requirements.
 SCHEMA = 2
 MAX_ENTRIES = 2000
 MAX_FILE_SIZE = 20 * 1024 * 1024
@@ -45,7 +48,7 @@ SEMVER_RE = re.compile(
     rf"(?:-{_SEMVER_ID}(?:\.{_SEMVER_ID})*)?"
     r"(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?"
 )
-# Stricter than the app, which only needs a non-blank environments word.
+# The app only needs a non-blank environments word; others are warned about.
 LOCALE_KEY_RE = re.compile(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*")
 OS_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 PACKAGE_MANAGERS = {"apt", "apk", "dnf", "pacman", "zypper", "xbps", "pkg"}
@@ -61,7 +64,7 @@ SPECIAL_CAPABILITIES = {
     "save-file",
     "vibrate",
 }
-# Stricter than the app, which ignores unknown contributes keys: catches typos.
+# The app ignores unknown contributes keys; check.py warns about them to catch typos.
 CONTRIBUTE_KEYS = {
     "colorSchemes",
     "extraKeys",
@@ -104,8 +107,8 @@ MAX_KEY_ROWS = 5
 MAX_KEYS_PER_ROW = 14
 MAX_KEY_LABEL = 64
 ANSI_COLOR_COUNT = 16
-# Stricter than the app, which also accepts a color without the leading '#'.
-HEX_COLOR_RE = re.compile(r"#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})")
+# The app also accepts a color without the leading '#'; that is only warned about.
+HEX_COLOR_RE = re.compile(r"#?(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})")
 # Constructs POSIX sh does not have; `sh -n` cannot see them, so grep for them.
 BASH_PATTERNS = [
     (re.compile(r"\[\[[ \t]"), "[[ ... ]] test"),
@@ -117,20 +120,51 @@ BASH_PATTERNS = [
 
 
 class Problems:
-    def __init__(self):
-        self.items = []
+    """Findings in three groups.
 
-    def add(self, where, message):
+    errors:   format rules; the app rejects the package for these. Parity tests compare
+              only this group.
+    intake:   repository intake requirements the app does not check (README, LICENSE,
+              directory name, script lint, parseable data files). They fail the run.
+    warnings: the app accepts or ignores these, but they are very likely mistakes. They
+              are printed and never change the exit status.
+    """
+
+    WARNING_NOTE = "the app accepts or ignores this, but it is probably a mistake"
+
+    def __init__(self):
+        self.errors = []
+        self.intake_items = []
+        self.warnings = []
+
+    @staticmethod
+    def _push(target, where, message):
         item = f"{where}: {message}"
         # Data files are read twice (as referenced files and in the generic JSON sweep).
-        if item not in self.items:
-            self.items.append(item)
+        if item not in target:
+            target.append(item)
+
+    def add(self, where, message):
+        self._push(self.errors, where, message)
+
+    def intake(self, where, message):
+        self._push(self.intake_items, where, message)
+
+    def warn(self, where, message):
+        self._push(self.warnings, where, message)
+
+    @property
+    def items(self):
+        """Everything that fails the run: format errors, then intake requirements."""
+        return self.errors + [f"intake requirement: {i}" for i in self.intake_items]
 
     def extend(self, other):
-        self.items.extend(other.items)
+        self.errors.extend(other.errors)
+        self.intake_items.extend(other.intake_items)
+        self.warnings.extend(other.warnings)
 
     def __bool__(self):
-        return bool(self.items)
+        return bool(self.errors or self.intake_items)
 
 
 def is_int(value):
@@ -202,9 +236,11 @@ def check_path(value, where, problems, seen_paths=None):
     if not isinstance(value, str) or not value.strip():
         problems.add(where, "path must be a non-empty string")
         return None
-    if value.startswith("/") or re.match(r"^[A-Za-z]:", value):
+    if value.startswith("/"):
         problems.add(where, f"absolute path not allowed: {value!r}")
         return None
+    if re.match(r"^[A-Za-z]:", value):
+        problems.warn(where, f"{value!r} looks like a drive path; {Problems.WARNING_NOTE}")
     if "\\" in value:
         problems.add(where, f"backslash not allowed in path: {value!r}")
         return None
@@ -220,8 +256,7 @@ def check_path(value, where, problems, seen_paths=None):
 def check_text_object(value, where, problems, required=True):
     """A localized text object: every value a string, `en` (any letter case) non-blank.
 
-    Language tags must also look like BCP 47 tags and no text may be empty; the app is
-    laxer there, this tool is deliberately stricter.
+    A tag that is not BCP 47 shaped or an empty translation is only warned about.
     """
     if not isinstance(value, dict):
         problems.add(where, "must be a text object")
@@ -234,58 +269,74 @@ def check_text_object(value, where, problems, required=True):
         if not key.strip():
             problems.add(where, "language tag must not be blank")
         elif not LOCALE_KEY_RE.fullmatch(key):
-            problems.add(where, f"bad language tag {key!r}")
+            problems.warn(where, f"language tag {key!r} is not a BCP 47 tag; {Problems.WARNING_NOTE}")
         if not isinstance(text, str):
             problems.add(where, f"text for language {key!r} must be a string")
-        elif not text.strip():
-            problems.add(where, f"empty text for language {key!r}")
+        elif not text.strip() and key.lower() != "en":
+            problems.warn(where, f"empty text for language {key!r}; {Problems.WARNING_NOTE}")
     return value
 
 
-def read_json_text(text, label, problems):
+def read_json_text(text, label, problems, report=None):
+    report = report or problems.add
     if exceeds_json_depth(text):
-        problems.add(label, f"JSON nested deeper than {MAX_JSON_DEPTH} levels")
+        report(label, f"JSON nested deeper than {MAX_JSON_DEPTH} levels")
         return None
     try:
         return json.loads(text)
     except (json.JSONDecodeError, RecursionError) as e:
-        problems.add(label, f"invalid JSON: {e}")
+        report(label, f"invalid JSON: {e}")
         return None
 
 
-def read_json_file(path, problems, label=None):
+def read_json_file(path, problems, label=None, report=None):
     label = label or path
+    report = report or problems.add
     try:
         with open(path, "r", encoding="utf-8") as f:
             text = f.read()
     except (OSError, UnicodeDecodeError) as e:
-        problems.add(label, f"cannot read: {e}")
+        report(label, f"cannot read: {e}")
         return None
-    return read_json_text(text, label, problems)
+    return read_json_text(text, label, problems, report)
 
 
 ICON_PATH_RE = re.compile(r"[MmLlHhVvCcSsQqTtAaZz0-9.,+\-eE\s]+")
 
 
 def check_icon(full_path, rel, problems):
+    check_icon_file(full_path, rel, _Warner(problems))
+
+
+class _Warner:
+    """Routes check_icon findings to warnings, each with the standard note."""
+
+    def __init__(self, problems):
+        self.problems = problems
+
+    def warn(self, where, message):
+        self.problems.warn(where, f"{message}; {Problems.WARNING_NOTE}")
+
+
+def check_icon_file(full_path, rel, problems):
     """The plugin icon: a 24x24 SVG of paths only. The app tints it with the theme color, so
     colors, styles, scripts, links and other elements are refused. The app only logs a bad
     icon and falls back to an avatar; this tool reports it so authors notice."""
     with open(full_path, encoding="utf-8") as handle:
         text = handle.read()
     if not text.strip():
-        problems.add(rel, "icon SVG is empty")
+        problems.warn(rel, "icon SVG is empty")
         return
     if len(text) > MAX_ICON_CHARS:
-        problems.add(rel, f"icon SVG exceeds {MAX_ICON_CHARS} characters")
+        problems.warn(rel, f"icon SVG exceeds {MAX_ICON_CHARS} characters")
         return
     if re.search(r"<!DOCTYPE|<!ENTITY", text, re.I):
-        problems.add(rel, "icon DTD and entity declarations are not allowed")
+        problems.warn(rel, "icon DTD and entity declarations are not allowed")
         return
     try:
         root = ElementTree.fromstring(text)
     except ElementTree.ParseError as e:
-        problems.add(rel, f"icon is not valid XML: {e}")
+        problems.warn(rel, f"icon is not valid XML: {e}")
         return
 
     def local(tag):
@@ -295,38 +346,38 @@ def check_icon(full_path, rel, problems):
         return not tag.startswith("{") or tag.startswith("{http://www.w3.org/2000/svg}")
 
     if local(root.tag) != "svg" or not namespace_ok(root.tag):
-        problems.add(rel, "icon root element must be <svg>")
+        problems.warn(rel, "icon root element must be <svg>")
         return
     for name, value in root.attrib.items():
         if name != "viewBox":
-            problems.add(rel, f"icon: unsupported attribute {name!r} on <svg>")
+            problems.warn(rel, f"icon: unsupported attribute {name!r} on <svg>")
         elif " ".join(value.split()) != "0 0 24 24":
-            problems.add(rel, 'icon viewBox must be "0 0 24 24"')
+            problems.warn(rel, 'icon viewBox must be "0 0 24 24"')
     if root.text and root.text.strip():
-        problems.add(rel, "icon: unexpected text content in <svg>")
+        problems.warn(rel, "icon: unexpected text content in <svg>")
     paths = 0
     for child in root:
         if local(child.tag) != "path" or not namespace_ok(child.tag):
-            problems.add(rel, f"icon: unsupported element <{local(child.tag)}>")
+            problems.warn(rel, f"icon: unsupported element <{local(child.tag)}>")
             continue
         paths += 1
         if len(child) or (child.text and child.text.strip()):
-            problems.add(rel, "icon: <path> must be empty")
+            problems.warn(rel, "icon: <path> must be empty")
         if child.tail and child.tail.strip():
-            problems.add(rel, "icon: unexpected text content in <svg>")
+            problems.warn(rel, "icon: unexpected text content in <svg>")
         for name, value in child.attrib.items():
             if name == "fill-rule":
                 if value.strip() not in ("evenodd", "nonzero"):
-                    problems.add(rel, f"icon: unsupported fill-rule {value!r}")
+                    problems.warn(rel, f"icon: unsupported fill-rule {value!r}")
             elif name != "d":
-                problems.add(rel, f"icon: unsupported attribute {name!r} on <path>")
+                problems.warn(rel, f"icon: unsupported attribute {name!r} on <path>")
         d = child.attrib.get("d", "").strip()
         if not d:
-            problems.add(rel, "icon: <path> is missing a non-empty 'd' attribute")
+            problems.warn(rel, "icon: <path> is missing a non-empty 'd' attribute")
         elif not ICON_PATH_RE.fullmatch(d) or d[0] not in "Mm":
-            problems.add(rel, "icon: invalid path syntax in <path>")
+            problems.warn(rel, "icon: invalid path syntax in <path>")
     if paths == 0:
-        problems.add(rel, "icon: <svg> must contain at least one <path>")
+        problems.warn(rel, "icon: <svg> must contain at least one <path>")
 
 
 # ---- manifest readers: each mirrors one read* helper of the app's parser -------------
@@ -464,7 +515,7 @@ def read_environments(manifest, problems):
         elif not env.strip():
             problems.add(where, "must not be blank")
         elif not OS_ID_RE.fullmatch(env.strip()):
-            problems.add(where, f"bad os-release id {env!r}")
+            problems.warn(where, f"{env!r} is not an os-release id; {Problems.WARNING_NOTE}")
 
 
 def read_capabilities(manifest, problems):
@@ -504,9 +555,8 @@ def read_requires(manifest, problems):
         if not isinstance(packages, dict):
             problems.add(f"{where}.packages", "must be an object")
             continue
-        # An empty object is meaningless; the app accepts it, this tool does not.
         if not packages:
-            problems.add(f"{where}.packages", "must not be empty")
+            problems.warn(f"{where}.packages", f"is empty; {Problems.WARNING_NOTE}")
         for pm, pkg in packages.items():
             if pm not in PACKAGE_MANAGERS:
                 problems.add(f"{where}.packages.{pm}", f"unknown package manager {pm!r}")
@@ -575,7 +625,7 @@ def check_manifest(manifest, root, problems):
     min_app = read_int(manifest, "minAppVersion", "plugin.json minAppVersion", problems)
     # The app accepts any integer; a version below 1 can never be right.
     if min_app is not None and min_app < 1:
-        problems.add("plugin.json minAppVersion", "minAppVersion must be a positive integer")
+        problems.warn("plugin.json minAppVersion", f"minAppVersion {min_app} is below 1; {Problems.WARNING_NOTE}")
 
     for field in ("name", "summary", "description"):
         read_text(manifest, field, f"plugin.json {field}", problems)
@@ -592,9 +642,13 @@ def check_manifest(manifest, root, problems):
 
     referenced = set()
     script_paths = set()
-    icon_path = read_optional_path(manifest, "icon", "plugin.json icon", problems, referenced)
-    if icon_path and os.path.isfile(os.path.join(root, icon_path)):
-        check_icon(os.path.join(root, icon_path), icon_path, problems)
+    # The app installs a plugin whose icon is missing or invalid and shows an initial instead.
+    icon_path = read_optional_path(manifest, "icon", "plugin.json icon", problems, None)
+    if icon_path:
+        if os.path.isfile(os.path.join(root, icon_path)):
+            check_icon(os.path.join(root, icon_path), icon_path, problems)
+        else:
+            problems.warn("plugin.json icon", f"icon file missing: {icon_path}; {Problems.WARNING_NOTE}")
 
     contributes = check_contributions(manifest, referenced, script_paths, problems)
     ui_target_ids = contributes["ui_target_ids"]
@@ -621,7 +675,7 @@ def check_contributions(manifest, referenced, script_paths, problems):
         return empty
     for key in contributes:
         if key not in CONTRIBUTE_KEYS:
-            problems.add("plugin.json", f"unknown contributes key {key!r}")
+            problems.warn("plugin.json", f"unknown contributes key {key!r}; {Problems.WARNING_NOTE}")
 
     def array(key):
         return read_array(contributes, key, f"contributes.{key}", problems)
@@ -881,25 +935,27 @@ def read_extra_key_specs(item, where, ui_target_ids, script_paths, problems):
 # ---- data files -----------------------------------------------------------------------
 
 
+def check_color(value, label, path, problems):
+    if not isinstance(value, str) or not HEX_COLOR_RE.fullmatch(value):
+        problems.add(path, f"{label} must be a #RRGGBB or #AARRGGBB color")
+    elif not value.startswith("#"):
+        problems.warn(path, f"{label} {value!r} has no leading '#'; {Problems.WARNING_NOTE}")
+
+
 def check_color_scheme(data, path, problems):
     if not isinstance(data, dict):
         problems.add(path, "color scheme must be a JSON object")
         return
     for field in ("foreground", "background"):
-        value = data.get(field)
-        if not isinstance(value, str) or not HEX_COLOR_RE.fullmatch(value):
-            problems.add(path, f"{field} must be a #RRGGBB or #AARRGGBB color")
+        check_color(data.get(field), field, path, problems)
     if present(data, "cursor"):
-        cursor = data["cursor"]
-        if not isinstance(cursor, str) or not HEX_COLOR_RE.fullmatch(cursor):
-            problems.add(path, "cursor must be a #RRGGBB or #AARRGGBB color")
+        check_color(data["cursor"], "cursor", path, problems)
     ansi = data.get("ansi")
     if not isinstance(ansi, list) or len(ansi) != ANSI_COLOR_COUNT:
         problems.add(path, f"ansi must be an array of exactly {ANSI_COLOR_COUNT} colors")
     else:
         for i, color in enumerate(ansi):
-            if not isinstance(color, str) or not HEX_COLOR_RE.fullmatch(color):
-                problems.add(path, f"ansi[{i}] must be a #RRGGBB or #AARRGGBB color")
+            check_color(color, f"ansi[{i}]", path, problems)
 
 
 def check_extra_keys(data, path, problems):
@@ -946,10 +1002,14 @@ def check_panel_schema(data, path, problems):
     if kind not in ("form", "list"):
         problems.add(path, "kind must be \"form\" or \"list\"")
         return
-    # The app ignores a malformed submit/confirm; this tool reports it.
+    # The app drops a malformed submit/confirm text silently; warn instead of reject.
     for opt in ("submit", "confirm"):
         if present(data, opt):
-            check_text_object(data[opt], f"{path} {opt}", problems)
+            sub = Problems()
+            check_text_object(data[opt], f"{path} {opt}", sub)
+            if sub.errors:
+                problems.warn(f"{path} {opt}", f"is not a valid text object; {Problems.WARNING_NOTE}")
+            problems.warnings.extend(w for w in sub.warnings if w not in problems.warnings)
     fields = data.get("fields")
     if kind == "form" and (not isinstance(fields, list) or not fields):
         problems.add(path, "a form panel needs at least one field")
@@ -957,7 +1017,7 @@ def check_panel_schema(data, path, problems):
     if fields is None:
         return
     if not isinstance(fields, list):
-        problems.add(path, "fields must be an array")
+        problems.warn(path, f"fields is not an array and is ignored; {Problems.WARNING_NOTE}")
         return
     seen_keys = set()
     for i, field in enumerate(fields):
@@ -971,7 +1031,7 @@ def check_panel_schema(data, path, problems):
         elif key.startswith("__"):
             problems.add(where, "keys starting with __ are reserved")
         elif key in seen_keys:
-            problems.add(where, f"duplicate field key {key!r}")
+            problems.warn(where, f"duplicate field key {key!r}; {Problems.WARNING_NOTE}")
         else:
             seen_keys.add(key)
         read_text(field, "label", f"{where}.label", problems)
@@ -985,7 +1045,7 @@ def check_panel_schema(data, path, problems):
             if options is None:
                 continue
             if not isinstance(options, list):
-                problems.add(where, "options must be an array")
+                problems.warn(where, f"options is not an array and is ignored; {Problems.WARNING_NOTE}")
                 continue
             for j, option in enumerate(options):
                 ow = f"{where}.options[{j}]"
@@ -1216,10 +1276,13 @@ def check_data_files(root, manifest, problems):
         value = contributes.get(key)
         return value if isinstance(value, list) else []
 
+    read_files = set()
+
     def read_listed(key, field, check):
         for item in entries(key):
             file = item.get(field) if isinstance(item, dict) else None
             if isinstance(file, str):
+                read_files.add(file)
                 data = read_json_file(os.path.join(root, file.replace("/", os.sep)), problems, file)
                 if data is not None:
                     check(data, file)
@@ -1244,9 +1307,9 @@ def check_data_files(root, manifest, problems):
             if not name.endswith(".json"):
                 continue
             rel = os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/")
-            if rel == "plugin.json":
+            if rel == "plugin.json" or rel in read_files:
                 continue
-            read_json_file(os.path.join(dirpath, name), problems, rel)
+            read_json_file(os.path.join(dirpath, name), problems, rel, problems.intake)
 
 
 def check_scripts(root, referenced, problems):
@@ -1271,11 +1334,11 @@ def check_scripts(root, referenced, problems):
         except OSError:
             continue
         if b"\r\n" in raw or b"\r" in raw:
-            problems.add(rel, "script must use LF line endings, found CR")
+            problems.intake(rel, "script must use LF line endings, found CR")
         try:
             text = raw.decode("utf-8")
         except UnicodeDecodeError:
-            problems.add(rel, "script is not valid UTF-8")
+            problems.intake(rel, "script is not valid UTF-8")
             continue
         for pattern, label in BASH_PATTERNS:
             for lineno, line in enumerate(text.splitlines(), 1):
@@ -1284,7 +1347,7 @@ def check_scripts(root, referenced, problems):
                 if stripped.startswith("#"):
                     continue
                 if pattern.search(line):
-                    problems.add(rel, f"line {lineno}: possible bash-only syntax ({label})")
+                    problems.intake(rel, f"line {lineno}: possible bash-only syntax ({label})")
                     break
         try:
             proc = subprocess.run(
@@ -1294,10 +1357,10 @@ def check_scripts(root, referenced, problems):
                 timeout=30,
             )
         except FileNotFoundError:
-            problems.add(rel, "cannot run sh -n (no sh on PATH)")
+            problems.intake(rel, "cannot run sh -n (no sh on PATH)")
             continue
         if proc.returncode != 0:
-            problems.add(rel, f"sh -n failed: {proc.stderr.strip()}")
+            problems.intake(rel, f"sh -n failed: {proc.stderr.strip()}")
 
 
 def check_package_rules(root, problems):
@@ -1345,7 +1408,7 @@ def check_plugin_dir(plugin_dir):
 
     # Directory name must equal plugin.json id.
     if plugin_id and os.path.basename(root) != plugin_id:
-        problems.add("plugin.json", f"id {plugin_id!r} does not match directory name {os.path.basename(root)!r}")
+        problems.intake("plugin.json", f"id {plugin_id!r} does not match directory name {os.path.basename(root)!r}")
 
     # Referenced files must exist inside the plugin directory.
     for rel in sorted(referenced | script_paths):
@@ -1356,7 +1419,7 @@ def check_plugin_dir(plugin_dir):
     for required in ("README.md", "LICENSE"):
         path = os.path.join(root, required)
         if not os.path.isfile(path) or os.path.getsize(path) == 0:
-            problems.add(root, f"{required} is missing or empty")
+            problems.intake(required, "is missing or empty")
 
     check_scripts(root, script_paths, problems)
     check_package_rules(root, problems)
@@ -1370,10 +1433,12 @@ def main(argv):
     problems = check_plugin_dir(argv[1])
     for item in problems.items:
         print(item)
+    for item in problems.warnings:
+        print(f"warning: {item}")
     if problems:
-        print(f"{len(problems.items)} problem(s)")
+        print(f"{len(problems.items)} problem(s), {len(problems.warnings)} warning(s)")
         return 1
-    print("OK")
+    print(f"OK ({len(problems.warnings)} warning(s))" if problems.warnings else "OK")
     return 0
 
 

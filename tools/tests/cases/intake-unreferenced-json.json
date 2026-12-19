@@ -1,5 +1,5 @@
 {
-  "description": "check.py reports a bad icon file; the app only logs it",
+  "description": "Unreferenced JSON must parse (intake); the app never reads it",
   "manifest": {
     "schema": 2,
     "id": "case.plugin",
@@ -16,14 +16,13 @@
     },
     "developer": "tester",
     "license": "Apache-2.0",
-    "source": "https://example.com/case",
-    "icon": "icon.svg"
+    "source": "https://example.com/case"
   },
-  "expect": [
-    "icon"
+  "expect": "ok",
+  "intake": [
+    "invalid JSON"
   ],
-  "appAccepts": true,
   "files": {
-    "icon.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle r=\"3\"/></svg>"
+    "data/x.json": "{oops"
   }
 }

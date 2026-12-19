@@ -1,5 +1,5 @@
 {
-  "description": "check.py reports a malformed submit text; the app ignores it",
+  "description": "The app parser accepts duplicate field keys",
   "manifest": {
     "schema": 2,
     "id": "case.plugin",
@@ -30,14 +30,27 @@
       ]
     }
   },
-  "expect": [
-    "submit"
+  "expect": "ok",
+  "warnings": [
+    "duplicate field key"
   ],
-  "appAccepts": true,
   "files": {
     "panels/p.json": {
-      "kind": "list",
-      "submit": "Go"
+      "kind": "form",
+      "fields": [
+        {
+          "key": "a",
+          "label": {
+            "en": "A"
+          }
+        },
+        {
+          "key": "a",
+          "label": {
+            "en": "B"
+          }
+        }
+      ]
     }
   }
 }

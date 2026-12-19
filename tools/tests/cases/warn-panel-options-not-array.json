@@ -1,5 +1,5 @@
 {
-  "description": "check.py refuses duplicate field keys; the app parser does not look",
+  "description": "The app ignores non-array options",
   "manifest": {
     "schema": 2,
     "id": "case.plugin",
@@ -30,25 +30,21 @@
       ]
     }
   },
-  "expect": [
-    "duplicate field key"
+  "expect": "ok",
+  "warnings": [
+    "options is not an array"
   ],
-  "appAccepts": true,
   "files": {
     "panels/p.json": {
       "kind": "form",
       "fields": [
         {
-          "key": "a",
+          "key": "k",
+          "type": "choice",
           "label": {
-            "en": "A"
-          }
-        },
-        {
-          "key": "a",
-          "label": {
-            "en": "B"
-          }
+            "en": "x"
+          },
+          "options": "a"
         }
       ]
     }

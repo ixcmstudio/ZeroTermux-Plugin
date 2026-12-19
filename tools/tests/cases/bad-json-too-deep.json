@@ -1,5 +1,5 @@
 {
-  "description": "JSON nesting beyond 100 levels",
+  "description": "A referenced data file nested beyond 100 levels",
   "manifest": {
     "schema": 2,
     "id": "case.plugin",
@@ -16,12 +16,23 @@
     },
     "developer": "tester",
     "license": "Apache-2.0",
-    "source": "https://example.com/case"
+    "source": "https://example.com/case",
+    "contributes": {
+      "colorSchemes": [
+        {
+          "id": "c",
+          "name": {
+            "en": "C"
+          },
+          "file": "colors/c.json"
+        }
+      ]
+    }
   },
   "expect": [
     "nested deeper"
   ],
   "files": {
-    "data/deep.json": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+    "colors/c.json": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
   }
 }

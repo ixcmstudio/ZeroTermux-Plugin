@@ -1,13 +1,12 @@
 {
-  "description": "check.py wants BCP 47 style tags; the app accepts any non-blank tag",
+  "description": "The app accepts any integer minAppVersion",
   "manifest": {
     "schema": 2,
     "id": "case.plugin",
     "version": "1.0.0",
-    "minAppVersion": 1,
+    "minAppVersion": 0,
     "name": {
-      "en": "Case",
-      "not a tag": "x"
+      "en": "Case"
     },
     "summary": {
       "en": "A case"
@@ -19,8 +18,8 @@
     "license": "Apache-2.0",
     "source": "https://example.com/case"
   },
-  "expect": [
-    "bad language tag"
-  ],
-  "appAccepts": true
+  "expect": "ok",
+  "warnings": [
+    "below 1"
+  ]
 }

@@ -2,8 +2,7 @@
 
 `tools/check.py` must reach the same verdict as the app's installer on every package.
 This file lists each app rule next to the check.py function that implements it, so a
-comparison test can be built from it, and records the places where check.py is
-deliberately stricter.
+comparison test can be built from it, and records where check.py only warns or reports repository intake requirements.
 
 App sources (ZeroTermux-Next, `app/src/main/java/dev/zerotermux/`):
 
@@ -16,33 +15,39 @@ App sources (ZeroTermux-Next, `app/src/main/java/dev/zerotermux/`):
 
 ## Contract
 
+check.py groups its findings in three tiers, printed separately:
+
+- **Format errors** (printed as plain lines). Rules the app enforces. These alone decide parity.
+- **Intake requirements** (printed with the prefix `intake requirement:`). Repository rules
+  the app does not check. They fail the run but are not part of parity.
+- **Warnings** (printed with the prefix `warning:`). Things the app accepts or ignores but that
+  are very likely mistakes. They never change the exit status.
+
 For every package P:
 
-1. If the app rejects P, check.py reports at least one problem.
-2. If check.py reports nothing, the app accepts P.
-3. If check.py rejects P and the app accepts it, P must be in the "Stricter than the
-   app" list below. Those cases carry `"appAccepts": true` in `tools/tests/cases/`.
+1. The app rejects P if and only if check.py reports at least one format error.
+2. Intake requirements and warnings are ignored by the comparison.
 
-Rules 1 and 2 are the same statement. Rule 3 keeps the exceptions explicit and short.
+Where a rule is looser in the app than the documentation, check.py follows the app for the
+verdict and emits a warning. The cases carrying `warnings` in `tools/tests/cases/` pin that.
 
 ## Comparison test (to build once the app side can load a package from a directory)
 
 `tools/tests/cases/*.json` are fixed cases. Each has `manifest` (the full plugin.json),
-`files` (extra package files; path to JSON value or string), `expect` (`"ok"` or problem
-substrings) and optionally `appAccepts`. `tools/test_check_cases.py` shows how a case is
-turned into a plugin directory (stub scripts for every `*.sh` path in the manifest, plus
-README.md and LICENSE, which are repository rules and not app checks).
+`files` (extra package files; path to JSON value or string), `expect` (`"ok"` or format error
+substrings) and optionally `warnings`, `intake` and `omit`. `tools/test_check_cases.py` shows
+how a case is turned into a plugin directory (stub scripts for every `*.sh` path in the
+manifest, plus README.md and LICENSE unless omitted).
 
 The app-side test builds the same package in memory and runs, in this order:
 `parsePluginManifest`, then the `validateDataFiles` steps (`PluginDataFiles.parseColorScheme`,
 `parseKeyLayout`, `parsePanelSchema`, `PluginPages.parse`), plus the `referencedFiles`
 existence check. Expected outcome per case:
 
-| `expect` | `appAccepts` | App must |
-| --- | --- | --- |
-| `"ok"` | absent | accept |
-| list | absent | reject |
-| list | `true` | accept (check.py is stricter on purpose) |
+| `expect` | App must |
+| --- | --- |
+| `"ok"` (with or without `warnings`, `intake`) | accept |
+| list of substrings | reject |
 
 The app-side pass uses `appVersionCode` at or above the manifest's `minAppVersion`.
 The version gate (`NewerAppRequired`) is app state, not package content, and has no case.
@@ -65,19 +70,19 @@ Column "check.py" names the function in `tools/check.py`. "Same" means the same 
 | `schema` present, integer, equals 2 | `read_schema` | Same. A float such as 2.0 is rejected by both |
 | `id` string, `[a-z0-9][a-z0-9._-]{2,99}` and contains a dot | `check_manifest` | Same |
 | `version` string, semantic versioning (no leading zeros, prerelease identifiers numeric without leading zero or alphanumeric, optional build metadata) | `SEMVER_RE` | Same |
-| `minAppVersion` integer within the 32-bit range | `read_int` | Stricter: also at least 1 |
+| `minAppVersion` integer within the 32-bit range | `read_int` | Same; a value below 1 is only a warning |
 | `name`, `summary`, `description` text objects | `read_text` | See text objects |
 | `developer`, `license` non-blank strings | `check_manifest` | Same |
 | `source` https URL with a host | `is_https_url` | Same for ordinary URLs; Java `URI` parsing edge cases are approximated |
 | `feedback` optional https URL | `check_manifest` | Same |
-| `icon` optional package path | `read_optional_path` | Path rule is the same. See icon file below |
-| `environments` optional array of strings, each non-blank after trimming | `read_environments` | Stricter: each word must also look like an os-release id (`[A-Za-z0-9][A-Za-z0-9._-]*`) |
+| `icon` optional package path | `read_optional_path` | Path rule is the same. The icon file itself only produces warnings, see below |
+| `environments` optional array of strings, each non-blank after trimming | `read_environments` | Same; a word that is not an os-release id (`[A-Za-z0-9][A-Za-z0-9._-]*`) is only a warning |
 | `capabilities` optional array of strings; allowed `network`, `modify-files`, `background`, `modify-environment`, `notify`, `clipboard`, `share`, `open`, `pick-file`, `save-file`, `vibrate` | `read_capabilities`, `CAPABILITIES`, `SPECIAL_CAPABILITIES` | Same |
-| `requires` object; `root` boolean; `commands` array of objects with non-blank `name` and object `packages`; package keys `apt`, `apk`, `pkg`, `pacman`, `dnf`, `zypper`, `xbps`; values non-blank strings | `read_requires` | Stricter: `packages` must not be empty |
+| `requires` object; `root` boolean; `commands` array of objects with non-blank `name` and object `packages`; package keys `apt`, `apk`, `pkg`, `pacman`, `dnf`, `zypper`, `xbps`; values non-blank strings | `read_requires` | Same; an empty `packages` object is only a warning |
 | `dependencies` optional array; each `id` a plugin id other than the plugin itself, no duplicates; `minVersion` semantic version | `read_dependencies` | Same |
 | `exports` optional array; each entry has a contribution `id` (unique) and a package path `script` | `read_exports` | Same |
 | `settings` optional string naming a panel or page | `check_manifest` | Same |
-| `contributes` optional object | `check_contributions` | Stricter: unknown keys under `contributes` are reported (typos); the app ignores them |
+| `contributes` optional object | `check_contributions` | Same; unknown keys under `contributes` are only warned about (the app ignores them) |
 
 ### Text objects (`readText`, `parseLocalized`, `PluginPages.readText`)
 
@@ -85,7 +90,7 @@ Column "check.py" names the function in `tools/check.py`. "Same" means the same 
 | --- | --- | --- |
 | Value is an object; every language value is a string; a tag is not blank | `check_text_object` | Same |
 | An `en` key (any letter case) with non-blank text | `check_text_object` | Same |
-| Any non-blank tag, any string value | `check_text_object` | Stricter: tags must look like BCP 47 (`LOCALE_KEY_RE`) and texts must not be empty |
+| Any non-blank tag, any string value | `check_text_object` | Same; a tag that is not BCP 47 shaped (`LOCALE_KEY_RE`) or an empty non-en text is only a warning |
 
 ### Contributions (`readContributions` and the per-key readers)
 
@@ -114,7 +119,7 @@ Other shared rules:
 
 | App rule | check.py | Notes |
 | --- | --- | --- |
-| Package path: non-blank, no leading `/`, no backslash, no empty, `.` or `..` segments | `check_path` | Same (check.py also refuses a drive-letter prefix) |
+| Package path: non-blank, no leading `/`, no backslash, no empty, `.` or `..` segments | `check_path` | Same; a drive-letter prefix such as `C:x` is only a warning |
 | `run` is `background` or `session` | `read_run_mode` | Same |
 | Icon names are the app's `PluginIcon` wire names | `ICON_NAMES` | Same. Keep in sync with `PluginIcon.kt` |
 | Explicit JSON null counts as absent | `present` | Same |
@@ -125,10 +130,10 @@ Other shared rules:
 
 | App rule | check.py | Notes |
 | --- | --- | --- |
-| Color scheme: object; `foreground`, `background` colors; optional `cursor`; `ansi` array of exactly 16 colors | `check_color_scheme` | Stricter: a color needs the leading `#` (the app strips an optional one) |
+| Color scheme: object; `foreground`, `background` colors; optional `cursor`; `ansi` array of exactly 16 colors | `check_color_scheme` | Same; a color without the leading `#` is only a warning (the app strips an optional one) |
 | Key layout: `{"rows": [...]}` or an array of rows; rows are arrays; at most 14 keys per row; keys are strings, trimmed non-blank, at most 64 UTF-16 units, no control characters; empty rows are dropped; at most 5 non-empty rows; at least one | `check_extra_keys` | Same |
-| Panel schema: `kind` is `form` or `list`; a form has at least one field; field `key` matches `[A-Za-z0-9_-]{1,64}` and does not start with `__`; `label` text; `type` is `text`, `toggle` or `choice`; choice `options` entries have a non-blank `value` and a `label` text | `check_panel_schema` | Stricter: malformed `submit`/`confirm` texts, non-array `fields` or `options`, and duplicate field keys are reported |
-| Files are only content-checked when a contribution names them; script-sourced color schemes and key layouts are skipped | `check_data_files` | Same. check.py additionally requires every other `.json` file in the package to parse |
+| Panel schema: `kind` is `form` or `list`; a form has at least one field; field `key` matches `[A-Za-z0-9_-]{1,64}` and does not start with `__`; `label` text; `type` is `text`, `toggle` or `choice`; choice `options` entries have a non-blank `value` and a `label` text | `check_panel_schema` | Same; a malformed `submit`/`confirm` text, non-array `fields` on a list panel or `options`, and duplicate field keys are only warnings |
+| Files are only content-checked when a contribution names them; script-sourced color schemes and key layouts are skipped | `check_data_files` | Same. The extra rule that every other `.json` file must parse is an intake requirement |
 
 ### Page files (`PluginPages`)
 
@@ -148,13 +153,16 @@ Other shared rules:
 | No symbolic links | `check_package_rules` | Same |
 | At most 2000 entries; 20 MiB per file; 50 MiB unpacked | `check_package_rules` | Same. The app counts directory entries too; `pack.py` writes none |
 | `plugin.json` present at the package root | `check_plugin_dir` | Same |
-| Plugin icon: 24x24 path-only SVG (`PathIcon`). The app logs a bad icon and falls back to an initial | `check_icon` | Stricter: a bad icon is an error |
+| Plugin icon: 24x24 path-only SVG (`PathIcon`). The app logs a bad or missing icon and falls back to an initial | `check_icon` | Same; a missing or invalid icon file is only a warning |
 
-## Rules only in check.py (repository policy, not app checks)
+## Intake requirements (repository rules, not app checks)
+
+Listed in the output as `intake requirement:`. They are not compared with the app.
 
 - The directory name equals the manifest `id`.
-- `README.md` and `LICENSE` exist and are not empty.
+- `README.md` and `LICENSE` exist and are not empty (AGENTS.md, CONTRIBUTING.md).
 - Scripts: LF endings, valid UTF-8, `sh -n`, and a grep for common bash-only constructs.
+- Every `.json` file in the package that no manifest field names must still parse.
 
 ## Rules only in the app (no package content to check)
 

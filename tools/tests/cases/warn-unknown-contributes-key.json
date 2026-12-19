@@ -1,13 +1,12 @@
 {
-  "description": "check.py refuses an empty non-en text; the app accepts it",
+  "description": "The app ignores unknown contributes keys; check.py only warns",
   "manifest": {
     "schema": 2,
     "id": "case.plugin",
     "version": "1.0.0",
     "minAppVersion": 1,
     "name": {
-      "en": "Case",
-      "de": ""
+      "en": "Case"
     },
     "summary": {
       "en": "A case"
@@ -17,10 +16,13 @@
     },
     "developer": "tester",
     "license": "Apache-2.0",
-    "source": "https://example.com/case"
+    "source": "https://example.com/case",
+    "contributes": {
+      "widgets": []
+    }
   },
-  "expect": [
-    "empty text"
-  ],
-  "appAccepts": true
+  "expect": "ok",
+  "warnings": [
+    "unknown contributes key"
+  ]
 }

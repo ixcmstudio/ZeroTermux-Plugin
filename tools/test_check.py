@@ -118,7 +118,10 @@ class CheckManifestTests(unittest.TestCase):
         svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>\n'
         self.assertEqual(self.check_manifest(manifest, {"icon.svg": svg}), [])
 
-    def test_icon_with_color_or_other_elements_fails(self):
+    def check_warnings(self, manifest, extra_files=None):
+        return check.check_plugin_dir(base_plugin(self.tmp, manifest, extra_files)).warnings
+
+    def test_icon_with_color_or_other_elements_warns(self):
         manifest = base_manifest()
         manifest["icon"] = "icon.svg"
         for svg in (
@@ -126,13 +129,15 @@ class CheckManifestTests(unittest.TestCase):
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle r="4"/></svg>',
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M4 4h16v16H4z"/></svg>',
         ):
-            problems = self.check_manifest(manifest, {"icon.svg": svg})
-            self.assertTrue(any("icon" in p for p in problems), svg)
+            # The app installs the plugin and only logs the icon, so it is a warning.
+            self.assertEqual(self.check_manifest(manifest, {"icon.svg": svg}), [], svg)
+            self.assertTrue(any("icon" in p for p in self.check_warnings(manifest, {"icon.svg": svg})), svg)
 
     def test_icon_file_missing(self):
         manifest = base_manifest()
         manifest["icon"] = "icon.svg"
-        self.assertTrue(any("missing" in p for p in self.check_manifest(manifest)))
+        self.assertEqual(self.check_manifest(manifest), [])
+        self.assertTrue(any("missing" in p for p in self.check_warnings(manifest)))
 
     def test_referenced_file_missing(self):
         manifest = base_manifest()

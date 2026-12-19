@@ -1,5 +1,5 @@
 {
-  "description": "check.py needs the leading #; the app also reads RRGGBB",
+  "description": "The app reads RRGGBB without #",
   "manifest": {
     "schema": 2,
     "id": "case.plugin",
@@ -29,10 +29,10 @@
       ]
     }
   },
-  "expect": [
-    "foreground must be"
+  "expect": "ok",
+  "warnings": [
+    "no leading '#'"
   ],
-  "appAccepts": true,
   "files": {
     "colors/c.json": {
       "foreground": "FFFFFF",
