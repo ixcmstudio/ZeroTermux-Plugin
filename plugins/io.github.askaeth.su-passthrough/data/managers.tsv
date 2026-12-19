@@ -1,0 +1,25 @@
+# Root managers the su probe output can name, most specific first.
+# Column 1 is the display name, column 2 an extended regular expression matched
+# case-insensitively against every line of the root probe output (package
+# directories, /data/adb locations, ksud/magisk/apd version lines, the SELinux
+# context of the id line). Shared package names (KernelSU forks, APatch/Aster)
+# fall through to the generic entry unless the version text names the fork.
+Magisk Alpha	io\.github\.vvb2060\.magisk|magisk alpha
+Kitsune Mask	io\.github\.huskydg\.magisk|kitsune
+SukiSU Nova	com\.sukisu\.nova|sukisu[-_. ]?nova
+SukiSU Ultra	com\.sukisu\.ultra|sukisu[-_. ]?ultra
+KernelSU Next	com\.rifsxd\.ksunext|ksunext|kernelsu[-_. ]?next
+KOWSU	kowsu
+MKSU	mksu
+RKSU	rksu
+BakaSU	org\.bakasu\.bakasu|bakasu
+KazeSU	com\.kazesu\.manager|kazesu
+FinaSU	me\.yuki\.fina|finasu
+YukiSU	org\.rouyashiki\.yukisu|yukisu
+SakiSU	com\.sakisu\.sakisu|sakisu
+SukiSU	sukisu
+FolkPatch	me\.yuki\.folk|folkpatch
+Aster	aster
+APatch	me\.bmax\.apatch|apatch
+KernelSU	me\.weishu\.kernelsu|/data/adb/ksu|u:r:ksu:|kernelsu
+Magisk	com\.topjohnwu\.magisk|/data/adb/magisk|u:r:magisk|magisk

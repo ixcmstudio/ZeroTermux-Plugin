@@ -1,0 +1,78 @@
+{
+  "schema": 2,
+  "id": "io.github.askaeth.su-passthrough",
+  "version": "1.0.0",
+  "minAppVersion": 4,
+  "icon": "icon.svg",
+  "name": {
+    "en": "SU passthrough",
+    "zh": "SU 透传",
+    "fr": "Transmission de su",
+    "id": "Penerusan su",
+    "ja": "su パススルー",
+    "ko": "su 패스스루"
+  },
+  "summary": {
+    "en": "Show the root manager and add custom su paths for Termux sessions.",
+    "zh": "显示 root 管理器，并为 Termux 会话添加自定义 su 路径。",
+    "fr": "Affiche le gestionnaire root et ajoute des chemins su personnalisés pour les sessions Termux.",
+    "id": "Menampilkan pengelola root dan menambahkan jalur su khusus untuk sesi Termux.",
+    "ja": "root マネージャーを表示し、Termux セッション用の su パスを追加します。",
+    "ko": "root 관리자를 표시하고 Termux 세션용 사용자 지정 su 경로를 추가합니다."
+  },
+  "description": {
+    "en": "Termux sessions pass the built-in Android su paths to the kernel. This plugin checks whether su is authorized, names the root manager it finds, and adds other su paths the app should pass through. Custom paths are stored in ~/.termux/su-passthrough inside the Termux environment and apply to sessions opened afterwards.",
+    "zh": "Termux 会话会把内置的安卓 su 路径交给内核执行。本插件检测 su 是否已授权，识别所用的 root 管理器，并可添加需要额外透传的 su 路径。自定义路径保存在 Termux 环境内的 ~/.termux/su-passthrough，对新开的会话生效。",
+    "fr": "Les sessions Termux transmettent au noyau les chemins Android su intégrés. Ce plugin vérifie si su est autorisé, nomme le gestionnaire root détecté et ajoute d'autres chemins su à transmettre. Les chemins personnalisés sont enregistrés dans ~/.termux/su-passthrough de l'environnement Termux et s'appliquent aux sessions ouvertes ensuite.",
+    "id": "Sesi Termux meneruskan jalur su Android bawaan ke kernel. Plugin ini memeriksa apakah su diizinkan, menamai pengelola root yang ditemukan, dan menambahkan jalur su lain yang perlu diteruskan. Jalur khusus disimpan di ~/.termux/su-passthrough dalam lingkungan Termux dan berlaku untuk sesi yang dibuka setelahnya.",
+    "ja": "Termux セッションは組み込みの Android su パスをカーネルへ渡します。このプラグインは su が許可されているかを確認し、検出した root マネージャーの名前を表示し、追加でパススルーする su パスを登録します。カスタム パスは Termux 環境の ~/.termux/su-passthrough に保存され、その後に開くセッションから適用されます。",
+    "ko": "Termux 세션은 기본 제공 Android su 경로를 커널로 전달합니다. 이 플러그인은 su 권한이 있는지 확인하고, 찾은 root 관리자의 이름을 표시하며, 추가로 전달할 su 경로를 등록합니다. 사용자 지정 경로는 Termux 환경의 ~/.termux/su-passthrough에 저장되며 이후에 여는 세션부터 적용됩니다."
+  },
+  "developer": "AskaEth",
+  "license": "Apache-2.0",
+  "source": "https://github.com/ixcmstudio/ZeroTermux-Plugin/tree/main/plugins/io.github.askaeth.su-passthrough",
+  "environments": ["termux"],
+  "capabilities": ["modify-files"],
+  "settings": "su",
+  "contributes": {
+    "pages": [
+      {
+        "id": "su",
+        "title": {
+          "en": "SU passthrough",
+          "zh": "SU 透传",
+          "fr": "Transmission de su",
+          "id": "Penerusan su",
+          "ja": "su パススルー",
+          "ko": "su 패스스루"
+        },
+        "file": "pages/su.json",
+        "script": "scripts/su.sh",
+        "run": "background",
+        "info": {
+          "en": "Built-in su paths are always passed through. Added paths apply to sessions opened afterwards.",
+          "zh": "内置 su 路径始终透传。添加的路径对新开的会话生效。",
+          "fr": "Les chemins su intégrés sont toujours transmis. Les chemins ajoutés s'appliquent aux sessions ouvertes ensuite.",
+          "id": "Jalur su bawaan selalu diteruskan. Jalur yang ditambahkan berlaku untuk sesi yang dibuka setelahnya.",
+          "ja": "組み込みの su パスは常にパススルーされます。追加したパスは、その後に開くセッションから適用されます。",
+          "ko": "기본 제공 su 경로는 항상 전달됩니다. 추가한 경로는 이후에 여는 세션부터 적용됩니다."
+        }
+      }
+    ],
+    "terminalActions": [
+      {
+        "id": "su",
+        "title": {
+          "en": "SU passthrough",
+          "zh": "SU 透传",
+          "fr": "Transmission de su",
+          "id": "Penerusan su",
+          "ja": "su パススルー",
+          "ko": "su 패스스루"
+        },
+        "icon": "shield",
+        "panel": "su"
+      }
+    ]
+  }
+}
