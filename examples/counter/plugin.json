@@ -1,0 +1,88 @@
+{
+  "schema": 3,
+  "id": "dev.zerotermux.example.counter",
+  "version": "1.0.0",
+  "minAppVersion": 5,
+  "name": {
+    "en": "Session counter (example)",
+    "zh": "会话计数（示例）"
+  },
+  "summary": {
+    "en": "Counts opened sessions and shows the count in the status line and on a page.",
+    "zh": "统计打开的会话数，显示在状态行和插件页面里。"
+  },
+  "description": {
+    "en": "Demonstrates a resident program with storage, an event subscription, a region observation, a surface update and a plugin page update. Not published.",
+    "zh": "演示常驻程序使用状态存储、订阅事件、观察区域、更新界面数据和插件页面。不上架。"
+  },
+  "developer": "ZeroTermux",
+  "license": "Apache-2.0",
+  "source": "https://github.com/ixcmstudio/ZeroTermux-Plugin",
+  "requires": {
+    "commands": [
+      {
+        "name": "python3",
+        "packages": {
+          "apt": "python3",
+          "apk": "python3",
+          "dnf": "python3",
+          "xbps": "python3"
+        }
+      }
+    ]
+  },
+  "capabilities": [
+    "storage",
+    "read-sessions"
+  ],
+  "intercepts": [
+    {
+      "region": "session.open@1",
+      "may": [
+        "observe"
+      ]
+    },
+    {
+      "region": "terminal.status@1",
+      "may": [
+        "modify-result"
+      ]
+    },
+    {
+      "region": "settings.entries@1",
+      "may": [
+        "modify-result"
+      ]
+    }
+  ],
+  "contributes": {
+    "program": {
+      "script": "bin/main.sh",
+      "activation": [
+        "environment.started"
+      ]
+    },
+    "pages": [
+      {
+        "id": "counter",
+        "title": {
+          "en": "Session counter",
+          "zh": "会话计数"
+        },
+        "file": "pages/counter.json",
+        "program": true
+      }
+    ],
+    "settingsEntries": [
+      {
+        "id": "counter",
+        "title": {
+          "en": "Session counter",
+          "zh": "会话计数"
+        },
+        "kind": "page",
+        "page": "counter"
+      }
+    ]
+  }
+}

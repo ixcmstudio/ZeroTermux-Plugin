@@ -1,0 +1,130 @@
+[
+ {
+  "call": "ui/load",
+  "params": {
+   "contribution": "counter",
+   "view": "view-1"
+  }
+ },
+ {
+  "sleep": 0.3
+ },
+ {
+  "event": "session.list",
+  "data": {
+   "change": "opened",
+   "session": {
+    "id": 1,
+    "number": 1,
+    "environmentId": 1,
+    "title": "bash",
+    "origin": "person",
+    "startedAt": 1766200000000,
+    "ended": false
+   }
+  }
+ },
+ {
+  "sleep": 0.3
+ },
+ {
+  "region": "session.open@1",
+  "args": {
+   "environment": {
+    "id": 1,
+    "name": "Debian",
+    "os": {
+     "id": "debian",
+     "idLike": [],
+     "versionId": "13"
+    },
+    "runtime": "proot",
+    "root": true
+   },
+   "command": [
+    "/bin/bash",
+    "-l"
+   ],
+   "workingDirectory": null,
+   "variables": {
+    "TERM": "xterm-256color"
+   },
+   "title": null
+  },
+  "context": {
+   "origin": "person",
+   "sessionId": null
+  }
+ },
+ {
+  "sleep": 0.3
+ },
+ {
+  "event": "session.list",
+  "data": {
+   "change": "title",
+   "session": {
+    "id": 1,
+    "number": 1,
+    "environmentId": 1,
+    "title": "vim",
+    "origin": "person",
+    "startedAt": 1766200000000,
+    "ended": false
+   }
+  }
+ },
+ {
+  "sleep": 0.3
+ },
+ {
+  "event": "session.list",
+  "data": {
+   "change": "opened",
+   "session": {
+    "id": 2,
+    "number": 2,
+    "environmentId": 1,
+    "title": "bash",
+    "origin": "person",
+    "startedAt": 1766200060000,
+    "ended": false
+   }
+  }
+ },
+ {
+  "sleep": 0.3
+ },
+ {
+  "call": "ui/event",
+  "params": {
+   "contribution": "counter",
+   "values": {
+    "component": "reset",
+    "event": "submit",
+    "values": {}
+   }
+  }
+ },
+ {
+  "sleep": 0.3
+ },
+ {
+  "event": "session.list",
+  "data": {
+   "change": "opened",
+   "session": {
+    "id": 3,
+    "number": 3,
+    "environmentId": 1,
+    "title": "bash",
+    "origin": "person",
+    "startedAt": 1766200120000,
+    "ended": false
+   }
+  }
+ },
+ {
+  "sleep": 0.3
+ }
+]

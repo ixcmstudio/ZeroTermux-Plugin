@@ -1,0 +1,9 @@
+{
+  "components": [
+    {"type": "heading", "id": "title", "text": {"en": "Sessions opened", "zh": "已打开的会话"}},
+    {"type": "info", "id": "count", "label": {"en": "Count", "zh": "计数"}, "value": "0"},
+    {"type": "buttons", "id": "reset", "buttons": [
+      {"label": {"en": "Reset", "zh": "清零"}, "action": {"type": "submit"}}
+    ]}
+  ]
+}
