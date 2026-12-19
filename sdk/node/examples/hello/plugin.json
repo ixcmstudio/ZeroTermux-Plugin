@@ -1,0 +1,20 @@
+{
+  "schema": 3,
+  "id": "dev.example.hello-node",
+  "version": "1.0.0",
+  "minAppVersion": 5,
+  "name": {"en": "Hello (node SDK)"},
+  "summary": {"en": "Smallest protocol 3 example: a counter action and two interceptions."},
+  "developer": "Example",
+  "license": "Apache-2.0",
+  "source": "https://github.com/ixcmstudio/ZeroTermux-Plugin",
+  "capabilities": ["storage"],
+  "intercepts": [
+    {"region": "session.open@1", "may": ["observe", "modify-args"]},
+    {"region": "environment.start@1", "may": ["modify-args", "modify-result"], "script": "once.js", "phases": ["before", "after"]}
+  ],
+  "contributes": {
+    "program": {"script": "main.js"},
+    "terminalActions": [{"id": "count", "title": {"en": "Count"}, "program": true}]
+  }
+}

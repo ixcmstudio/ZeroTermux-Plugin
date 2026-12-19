@@ -1,0 +1,9 @@
+{
+  "name": "zerotermux",
+  "version": "0.1.0",
+  "description": "ZeroTermux plugin protocol 3 SDK (built-in modules only)",
+  "main": "zerotermux.js",
+  "license": "Apache-2.0",
+  "private": true,
+  "scripts": {"test": "node --test test/sdk.test.js"}
+}
