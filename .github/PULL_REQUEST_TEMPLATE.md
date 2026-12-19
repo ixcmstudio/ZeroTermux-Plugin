@@ -22,5 +22,8 @@
 - [ ] Actions that change system configuration restore the original state on failure / 改系统配置的操作失败时恢复原样
 - [ ] No remote scripts are downloaded and run / 不下载并执行远程脚本
 - [ ] `README.md` and `LICENSE` are in the plugin directory / 插件目录里有 README 与 LICENSE
+- [ ] No pages, settings, panels or menu items; if there are, the UI and interaction designer [gougego](https://github.com/gougego) approved them, and where is stated above / 没有页面、设置、面板或菜单项；有的话已得到界面与交互设计者 [gougego](https://github.com/gougego) 的许可，并在上面写明在哪里得到的许可
 
 ## Screenshots / 截图
+
+<!-- 没有界面的插件不用截图。Plugins without an interface need no screenshots. -->

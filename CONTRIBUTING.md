@@ -9,13 +9,14 @@
 1. 读 [插件开发](https://github.com/hanxinhao000/ZeroTermux-Next/blob/main/doc/plugins.md) 和本仓库的 [AGENTS.md](AGENTS.md)（写给 AI 的规则，人也照此执行）。
 2. 想做的功能如果扩展点做不到，先到 ZeroTermux-Next 开 issue 提议扩展点，不要在插件里绕。
 3. 打算做一个市场里已有的同类插件时，先看能不能改进已有的那个。
+4. 插件要有页面、设置、面板或菜单项时，先与界面与交互设计者 [@gougego](https://github.com/gougego) 讨论，得到许可后再做。讨论可以在 issue 里，也可以在其他渠道；提交 PR 时写明在哪里得到的许可，有链接就附上。未经许可的界面会被要求删除或关闭 PR。能自动完成的不做成页面；ZeroTermux-Next 已有的功能（例如 root 检测）不在插件里重做。
 
 ## 提交步骤
 
 1. Fork 本仓库，在 `plugins/<插件标识>/` 下放插件：`plugin.json`、脚本与数据文件、`README.md`、`LICENSE`。
 2. 运行 `python3 tools/check.py plugins/<插件标识>`，全部通过。
 3. 运行 `python3 tools/pack.py plugins/<插件标识>` 打包，在开发版应用的“插件”页点顶栏的“添加插件”，用“从文件安装”装上，在声明适用的发行版上把主要操作走一遍。
-4. 提交 PR，按模板填写：做什么、改哪些文件、测过哪些发行版与运行方式、截图。
+4. 提交 PR，按模板填写：做什么、改哪些文件、测过哪些发行版与运行方式；有界面的附截图。
 
 ## 审核看什么
 
