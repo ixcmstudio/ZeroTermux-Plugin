@@ -5,7 +5,7 @@
   "minAppVersion": 1,
   "name": {
     "en": "Catppuccin color schemes",
-    "zh": "Catppuccin 配色方案",
+    "zh": "Catppuccin 配色",
     "fr": "Couleurs palette Catppuccin",
     "id": "Skema warna Catppuccin",
     "ja": "Catppuccin ターミナル配色",
@@ -13,7 +13,7 @@
   },
   "summary": {
     "en": "Catppuccin color schemes for terminal",
-    "zh": "用于终端的 Catppuccin 配色方案",
+    "zh": "用于终端的 Catppuccin 配色",
     "fr": "Couleurs palette Catppuccin pour le terminal",
     "id": "Skema warna Catppuccin untuk terminal",
     "ja": "Catppuccin ターミナル配色",
@@ -21,7 +21,7 @@
   },
   "description": {
     "en": "Provides Catppuccin color schemes (Latte, Frappé, Macchiato, Mocha) for the ZeroTermux-Next terminal.",
-    "zh": "为 ZeroTermux-Next 终端提供 Catppuccin 配色方案（Latte、Frappé、Macchiato、Mocha）。",
+    "zh": "为 ZeroTermux-Next 终端提供 Catppuccin 配色（Latte、Frappé、Macchiato、Mocha）。",
     "fr": "Fournit les couleurs palette Catppuccin (Latte, Frappé, Macchiato, Mocha) pour le terminal ZeroTermux-Next.",
     "id": "Menyediakan skema warna Catppuccin (Latte, Frappé, Macchiato, Mocha) untuk terminal ZeroTermux-Next.",
     "ja": "ZeroTermux-Next 向けの Catppuccin ターミナル配色（Latte、Frappé、Macchiato、Mocha）を提供します。",
