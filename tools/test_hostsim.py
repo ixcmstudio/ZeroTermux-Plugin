@@ -311,6 +311,21 @@ class SimulatorTest(unittest.TestCase):
         self.assertEqual(report["steps"][0]["result"]["message"], "Run 1")
 
 
+    def test_declaration_outside_the_region_contract_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "plugin.json"), "w", encoding="utf-8") as fh:
+                json.dump({"schema": 3, "id": "dev.example.bad", "version": "1.0.0", "minAppVersion": 5,
+                           "name": {"en": "Bad"}, "capabilities": [],
+                           "intercepts": [{"region": "environment.start@1",
+                                           "may": ["modify-args", "modify-result"], "script": "x.sh",
+                                           "phases": ["before"]}],
+                           "contributes": {}}, fh)
+            with self.assertRaises(ValueError) as raised:
+                HostSim(tmp, None, sh_launcher)
+            self.assertIn("modify-result", str(raised.exception))
+            self.assertIn("environment.start@1", str(raised.exception))
+
+
 @unittest.skipUnless(SH and find_zt_sh(), "/bin/sh or zt.sh is not available")
 class ZtShProtocol3Test(unittest.TestCase):
     def sim(self):
@@ -332,10 +347,12 @@ class ZtShProtocol3Test(unittest.TestCase):
 
     def test_intercept_stages(self):
         sim = self.sim()
-        res = sim.invoke_region("environment.start@1", dict(BASE_ARGS, variables={}), impl=lambda a: {"a": a["variables"]})
-        self.assertEqual(res["trace"]["links"][0]["outcome"], "modify-result")
-        self.assertEqual(res["result"]["a"], {"SH": "1"})
-        self.assertTrue(res["result"]["tagged"])
+        seen = {}
+        res = sim.invoke_region("environment.start@1", dict(BASE_ARGS, variables={}),
+                                impl=lambda a: seen.update(a) or {"state": "running"})
+        self.assertEqual(res["trace"]["links"][0]["outcome"], "modify-args")
+        self.assertEqual(seen["variables"], {"SH": "1"})
+        self.assertEqual(res["result"], {"state": "running"})
 
 
 class BudgetDefaultsTest(unittest.TestCase):

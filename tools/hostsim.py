@@ -160,6 +160,18 @@ class Manifest:
         return next((i for i in self.intercepts if i["region"] == region), None)
 
 
+def check_intercepts(manifest, regions):
+    """The app refuses a declaration whose behavior the region does not offer; so does the simulator."""
+    for item in manifest.intercepts:
+        spec = regions.get(item["region"])
+        if spec is None:
+            continue
+        outside = [b for b in item.get("may", []) if b not in spec.get("offers", [])]
+        if outside:
+            raise ValueError("%s declares %s, which %s does not offer"
+                             % (manifest.id, ", ".join(outside), item["region"]))
+
+
 class Scenario:
     """The simulated world: environment, sessions, secrets, other plugins, phone answers."""
 
@@ -419,6 +431,7 @@ class HostSim:
         self.scenario = scenario if isinstance(scenario, Scenario) else Scenario(scenario)
         self.launcher = launcher or (lambda script: ["/bin/sh", script])
         self.regions = regions or DEFAULT_REGIONS
+        check_intercepts(self.manifest, self.regions)
         self.limits = dict(DEFAULT_LIMITS, **(limits or {}))
         self.zt_sh = zt_sh
         self.inject = inject or {}

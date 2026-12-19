@@ -6,7 +6,7 @@
   "name": {"en": "Shell"},
   "capabilities": [],
   "intercepts": [
-    {"region": "environment.start@1", "may": ["modify-args", "modify-result"], "script": "stage.sh", "phases": ["before", "after"]}
+    {"region": "environment.start@1", "may": ["modify-args"], "script": "stage.sh", "phases": ["before"]}
   ],
   "contributes": {}
 }
