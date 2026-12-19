@@ -1,0 +1,13 @@
+{
+  "schema": 3,
+  "id": "dev.example.behaviors",
+  "version": "1.0.0",
+  "minAppVersion": 5,
+  "name": {"en": "Behaviors"},
+  "capabilities": ["storage", "read-sessions"],
+  "intercepts": [
+    {"region": "session.open@1", "may": ["observe", "modify-args", "modify-result", "cancel", "replace"]},
+    {"region": "terminal.status@1", "may": ["modify-result"]}
+  ],
+  "contributes": {"program": {"script": "main.py"}}
+}

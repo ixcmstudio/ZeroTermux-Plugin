@@ -1,0 +1,12 @@
+{
+  "schema": 3,
+  "id": "dev.example.shell",
+  "version": "1.0.0",
+  "minAppVersion": 5,
+  "name": {"en": "Shell"},
+  "capabilities": [],
+  "intercepts": [
+    {"region": "environment.start@1", "may": ["modify-args", "modify-result"], "script": "stage.sh", "phases": ["before", "after"]}
+  ],
+  "contributes": {}
+}
