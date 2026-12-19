@@ -1,0 +1,146 @@
+{
+  "components": [
+    {
+      "type": "info",
+      "id": "manager",
+      "label": {
+        "en": "Root manager",
+        "zh": "Root 管理器",
+        "fr": "Gestionnaire root",
+        "id": "Pengelola root",
+        "ja": "root マネージャー",
+        "ko": "root 관리자"
+      }
+    },
+    {
+      "type": "info",
+      "id": "authorization",
+      "label": {
+        "en": "su access",
+        "zh": "su 授权",
+        "fr": "Accès su",
+        "id": "Akses su",
+        "ja": "su アクセス",
+        "ko": "su 액세스"
+      }
+    },
+    {
+      "type": "action",
+      "id": "refresh",
+      "title": {
+        "en": "Check again",
+        "zh": "重新检测",
+        "fr": "Vérifier à nouveau",
+        "id": "Periksa lagi",
+        "ja": "再検出",
+        "ko": "다시 확인"
+      },
+      "icon": "shield",
+      "action": {
+        "type": "submit"
+      }
+    },
+    {
+      "type": "heading",
+      "id": "customSection",
+      "text": {
+        "en": "Custom su paths",
+        "zh": "自定义 su 路径",
+        "fr": "Chemins su personnalisés",
+        "id": "Jalur su khusus",
+        "ja": "カスタム su パス",
+        "ko": "사용자 지정 su 경로"
+      }
+    },
+    {
+      "type": "text",
+      "id": "path",
+      "label": {
+        "en": "su path on the device",
+        "zh": "设备上的 su 路径",
+        "fr": "Chemin su sur l'appareil",
+        "id": "Jalur su di perangkat",
+        "ja": "デバイス上の su パス",
+        "ko": "기기의 su 경로"
+      },
+      "placeholder": {
+        "en": "/system/bin/su",
+        "zh": "/system/bin/su",
+        "fr": "/system/bin/su",
+        "id": "/system/bin/su",
+        "ja": "/system/bin/su",
+        "ko": "/system/bin/su"
+      }
+    },
+    {
+      "type": "buttons",
+      "id": "add",
+      "buttons": [
+        {
+          "label": {
+            "en": "Add path",
+            "zh": "添加路径",
+            "fr": "Ajouter le chemin",
+            "id": "Tambahkan jalur",
+            "ja": "パスを追加",
+            "ko": "경로 추가"
+          },
+          "icon": "add",
+          "action": {
+            "type": "submit"
+          }
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "id": "customPaths",
+      "action": {
+        "type": "confirm",
+        "text": {
+          "en": "Remove {title}?",
+          "zh": "移除 {title}？",
+          "fr": "Supprimer {title} ?",
+          "id": "Hapus {title}?",
+          "ja": "{title} を削除しますか?",
+          "ko": "{title}을(를) 삭제할까요?"
+        },
+        "action": {
+          "type": "submit"
+        }
+      }
+    },
+    {
+      "type": "empty",
+      "id": "noPaths",
+      "text": {
+        "en": "No custom paths",
+        "zh": "没有自定义路径",
+        "fr": "Aucun chemin personnalisé",
+        "id": "Tidak ada jalur khusus",
+        "ja": "カスタム パスはありません",
+        "ko": "사용자 지정 경로 없음"
+      }
+    },
+    {
+      "type": "info",
+      "id": "builtin",
+      "label": {
+        "en": "Built-in paths",
+        "zh": "内置路径",
+        "fr": "Chemins intégrés",
+        "id": "Jalur bawaan",
+        "ja": "組み込みパス",
+        "ko": "기본 제공 경로"
+      },
+      "value": {
+        "en": "Always passed through: the su locations of termux-tools, Magisk and APatch",
+        "zh": "始终透传：termux-tools、Magisk 与 APatch 的 su 位置",
+        "fr": "Toujours transmis : les emplacements su de termux-tools, Magisk et APatch",
+        "id": "Selalu diteruskan: lokasi su termux-tools, Magisk, dan APatch",
+        "ja": "常にパススルー: termux-tools、Magisk、APatch の su の場所",
+        "ko": "항상 전달됨: termux-tools, Magisk, APatch의 su 위치"
+      }
+    }
+  ]
+}
