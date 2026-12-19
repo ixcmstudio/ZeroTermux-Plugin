@@ -1,0 +1,59 @@
+{
+  "description": "shortcut icon must be an app icon",
+  "manifest": {
+    "schema": 2,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 1,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "contributes": {
+      "pages": [
+        {
+          "id": "main",
+          "title": {
+            "en": "M"
+          },
+          "file": "pages/main.json",
+          "script": "scripts/p.sh"
+        }
+      ],
+      "shortcuts": [
+        {
+          "id": "s",
+          "title": {
+            "en": "S"
+          },
+          "target": "main",
+          "icon": "rocket"
+        }
+      ]
+    }
+  },
+  "expect": [
+    "unknown icon"
+  ],
+  "files": {
+    "pages/main.json": {
+      "components": [
+        {
+          "type": "heading",
+          "id": "h",
+          "text": {
+            "en": "x"
+          }
+        }
+      ]
+    }
+  }
+}

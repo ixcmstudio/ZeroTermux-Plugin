@@ -1,0 +1,32 @@
+{
+  "description": "All problems are listed in one run",
+  "manifest": {
+    "schema": 2,
+    "id": "NOPE",
+    "version": "x",
+    "minAppVersion": 1,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "ftp://x",
+    "contributes": {
+      "hooks": {
+        "nope": "a.sh"
+      }
+    }
+  },
+  "expect": [
+    "id must be",
+    "version must be",
+    "source must be",
+    "unknown hook event"
+  ]
+}

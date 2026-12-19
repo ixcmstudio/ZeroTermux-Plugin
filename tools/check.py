@@ -7,7 +7,11 @@ Checks the manifest (plugin.json), referenced files, protocol data files
 (color schemes, extra-keys layouts, panel schemas), package rules from
 doc/plugins.md, and gives scripts a first-pass lint (LF endings, `sh -n`,
 a small set of bash-only constructs). Exit status is 0 when no problems
-were found, 1 otherwise; every problem is printed as one line.
+were found, 1 otherwise; every problem is printed as one line, and all
+problems are listed rather than only the first.
+
+The manifest, data-file and package rules mirror the app's parsers; see
+tools/CHECK_PARITY.md for the rule-by-rule correspondence.
 """
 
 import json
@@ -15,24 +19,49 @@ import os
 import re
 import subprocess
 import sys
+from urllib.parse import urlsplit
+from xml.etree import ElementTree
 
+# Every rule below mirrors the app (ZeroTermux-Next, plugins/data/PluginManifestParser.kt,
+# PluginDataFiles.kt, PluginPages.kt, PluginPackages.kt). tools/CHECK_PARITY.md lists the
+# rule-by-rule correspondence and the few places where this tool is deliberately stricter.
 SCHEMA = 2
 MAX_ENTRIES = 2000
 MAX_FILE_SIZE = 20 * 1024 * 1024
 MAX_TOTAL_SIZE = 50 * 1024 * 1024
-MAX_PANEL_DEPTH = 100
+MAX_JSON_DEPTH = 100
+MAX_ICON_CHARS = 64 * 1024
+MIN_BACKGROUND_MINUTES = 15
+INT_MIN = -(2**31)
+INT_MAX = 2**31 - 1
 
-ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{2,99}")
-ENTRY_ID_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,99}")
+PLUGIN_ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{2,99}")
+CONTRIBUTION_ID_RE = re.compile(r"[a-z0-9_-]{1,100}")
+TOOL_NAME_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
 FIELD_KEY_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_SEMVER_ID = r"(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)"
 SEMVER_RE = re.compile(
-    r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
-    r"(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$"
+    r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+    rf"(?:-{_SEMVER_ID}(?:\.{_SEMVER_ID})*)?"
+    r"(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?"
 )
-LOCALE_KEY_RE = re.compile(r"^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$")
-OS_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+# Stricter than the app, which only needs a non-blank environments word.
+LOCALE_KEY_RE = re.compile(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*")
+OS_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 PACKAGE_MANAGERS = {"apt", "apk", "dnf", "pacman", "zypper", "xbps", "pkg"}
 CAPABILITIES = {"network", "modify-files", "background"}
+# `modify-environment` gates a protocol request kind; the rest gate host channel calls.
+SPECIAL_CAPABILITIES = {
+    "modify-environment",
+    "notify",
+    "clipboard",
+    "share",
+    "open",
+    "pick-file",
+    "save-file",
+    "vibrate",
+}
+# Stricter than the app, which ignores unknown contributes keys: catches typos.
 CONTRIBUTE_KEYS = {
     "colorSchemes",
     "extraKeys",
@@ -46,10 +75,37 @@ CONTRIBUTE_KEYS = {
     "backgroundTasks",
     "services",
     "mcpTools",
+    "hooks",
+    "shortcuts",
+    "onBoot",
+    "secrets",
+    "terminalStatus",
+}
+HOOK_EVENTS = {
+    "environment.created",
+    "environment.beforeStart",
+    "environment.started",
+    "environment.beforeStop",
+    "session.opened",
 }
 RUN_MODES = {"background", "session"}
-COLOR_FIELDS = ("foreground", "background", "cursor", "ansi")
-HEX_COLOR_RE = re.compile(r"^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
+TERMINAL_ACTION_KINDS = {"action", "toggle"}
+MCP_PERMISSIONS = {"read", "operate", "delete"}
+ICON_NAMES = {
+    "add", "ai", "back", "build", "check", "chevron", "close", "cloud-download",
+    "cloud-upload", "copy", "database", "delete", "edit", "expand-more", "export",
+    "file-import", "forum", "history", "info", "key", "keyboard", "keyboard-hide",
+    "layers", "monitor", "more-vert", "open-in-new", "palette", "paste", "play",
+    "plugins", "search", "security-key", "server", "settings", "shield", "speed",
+    "stop", "tab-outline", "terminal", "theme-dark", "theme-light", "theme-system",
+    "verified", "visibility", "visibility-off",
+}  # fmt: skip
+MAX_KEY_ROWS = 5
+MAX_KEYS_PER_ROW = 14
+MAX_KEY_LABEL = 64
+ANSI_COLOR_COUNT = 16
+# Stricter than the app, which also accepts a color without the leading '#'.
+HEX_COLOR_RE = re.compile(r"#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})")
 # Constructs POSIX sh does not have; `sh -n` cannot see them, so grep for them.
 BASH_PATTERNS = [
     (re.compile(r"\[\[[ \t]"), "[[ ... ]] test"),
@@ -65,7 +121,10 @@ class Problems:
         self.items = []
 
     def add(self, where, message):
-        self.items.append(f"{where}: {message}")
+        item = f"{where}: {message}"
+        # Data files are read twice (as referenced files and in the generic JSON sweep).
+        if item not in self.items:
+            self.items.append(item)
 
     def extend(self, other):
         self.items.extend(other.items)
@@ -78,9 +137,69 @@ def is_int(value):
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def is_int32(value):
+    return is_int(value) and INT_MIN <= value <= INT_MAX
+
+
+def is_number(value):
+    """A finite JSON number; bool is not one."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return value == value and value not in (float("inf"), float("-inf"))
+
+
+def present(obj, key):
+    """The app treats an explicit JSON null like an absent key."""
+    return key in obj and obj[key] is not None
+
+
+def utf16_length(text):
+    """The app measures lengths in UTF-16 units (Kotlin String.length)."""
+    return len(text.encode("utf-16-le", "surrogatepass")) // 2
+
+
+def is_iso_control(ch):
+    code = ord(ch)
+    return code <= 0x1F or 0x7F <= code <= 0x9F
+
+
+def is_https_url(value):
+    if re.search(r"[\s<>\"{}|\\^`]", value):
+        return False
+    try:
+        parts = urlsplit(value)
+        return parts.scheme.lower() == "https" and bool(parts.hostname)
+    except ValueError:
+        return False
+
+
+def exceeds_json_depth(text, max_depth=MAX_JSON_DEPTH):
+    """Mirror of the app's exceedsJsonDepth: brackets inside strings do not count."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for c in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif c == "\\":
+                escaped = True
+            elif c == '"':
+                in_string = False
+        elif c == '"':
+            in_string = True
+        elif c in "{[":
+            depth += 1
+            if depth > max_depth:
+                return True
+        elif c in "}]":
+            depth -= 1
+    return False
+
+
 def check_path(value, where, problems, seen_paths=None):
     """A plugin-relative path: no absolute path, dot segments, empty segments or backslash."""
-    if not isinstance(value, str) or not value:
+    if not isinstance(value, str) or not value.strip():
         problems.add(where, "path must be a non-empty string")
         return None
     if value.startswith("/") or re.match(r"^[A-Za-z]:", value):
@@ -99,327 +218,667 @@ def check_path(value, where, problems, seen_paths=None):
 
 
 def check_text_object(value, where, problems, required=True):
-    """A localized text object: `en` required and non-empty; other keys are BCP 47-ish tags."""
+    """A localized text object: every value a string, `en` (any letter case) non-blank.
+
+    Language tags must also look like BCP 47 tags and no text may be empty; the app is
+    laxer there, this tool is deliberately stricter.
+    """
     if not isinstance(value, dict):
         problems.add(where, "must be a text object")
         return None
     if required:
-        en = value.get("en")
+        en = next((v for k, v in value.items() if k.lower() == "en"), None)
         if not isinstance(en, str) or not en.strip():
             problems.add(where, "text object requires a non-empty 'en'")
     for key, text in value.items():
-        if not LOCALE_KEY_RE.match(key):
+        if not key.strip():
+            problems.add(where, "language tag must not be blank")
+        elif not LOCALE_KEY_RE.fullmatch(key):
             problems.add(where, f"bad language tag {key!r}")
-        if not isinstance(text, str) or not text.strip():
+        if not isinstance(text, str):
+            problems.add(where, f"text for language {key!r} must be a string")
+        elif not text.strip():
             problems.add(where, f"empty text for language {key!r}")
     return value
 
 
-def read_json_file(path, problems):
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            text = f.read()
-    except OSError as e:
-        problems.add(path, f"cannot read: {e}")
+def read_json_text(text, label, problems):
+    if exceeds_json_depth(text):
+        problems.add(label, f"JSON nested deeper than {MAX_JSON_DEPTH} levels")
         return None
     try:
         return json.loads(text)
-    except json.JSONDecodeError as e:
-        problems.add(path, f"invalid JSON: {e}")
+    except (json.JSONDecodeError, RecursionError) as e:
+        problems.add(label, f"invalid JSON: {e}")
         return None
 
 
-ICON_PATH_RE = re.compile(r'<path\s+d="[^"]+"(\s+fill-rule="(evenodd|nonzero)")?\s*/>')
+def read_json_file(path, problems, label=None):
+    label = label or path
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            text = f.read()
+    except (OSError, UnicodeDecodeError) as e:
+        problems.add(label, f"cannot read: {e}")
+        return None
+    return read_json_text(text, label, problems)
+
+
+ICON_PATH_RE = re.compile(r"[MmLlHhVvCcSsQqTtAaZz0-9.,+\-eE\s]+")
 
 
 def check_icon(full_path, rel, problems):
     """The plugin icon: a 24x24 SVG of paths only. The app tints it with the theme color, so
-    colors, styles, scripts, links and other elements are refused."""
+    colors, styles, scripts, links and other elements are refused. The app only logs a bad
+    icon and falls back to an avatar; this tool reports it so authors notice."""
     with open(full_path, encoding="utf-8") as handle:
-        text = handle.read().strip()
-    match = re.fullmatch(r'<svg\s+xmlns="http://www\.w3\.org/2000/svg"\s+viewBox="0 0 24 24"\s*>(.*)</svg>', text, re.S)
-    if not match:
-        problems.add(rel, 'icon must be <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"> with paths only')
+        text = handle.read()
+    if not text.strip():
+        problems.add(rel, "icon SVG is empty")
         return
-    body = match.group(1).strip()
-    if not ICON_PATH_RE.search(body) or ICON_PATH_RE.sub("", body).strip():
-        problems.add(rel, 'icon may only hold <path d="..."/> elements, optionally with fill-rule')
+    if len(text) > MAX_ICON_CHARS:
+        problems.add(rel, f"icon SVG exceeds {MAX_ICON_CHARS} characters")
+        return
+    if re.search(r"<!DOCTYPE|<!ENTITY", text, re.I):
+        problems.add(rel, "icon DTD and entity declarations are not allowed")
+        return
+    try:
+        root = ElementTree.fromstring(text)
+    except ElementTree.ParseError as e:
+        problems.add(rel, f"icon is not valid XML: {e}")
+        return
+
+    def local(tag):
+        return tag.rsplit("}", 1)[-1]
+
+    def namespace_ok(tag):
+        return not tag.startswith("{") or tag.startswith("{http://www.w3.org/2000/svg}")
+
+    if local(root.tag) != "svg" or not namespace_ok(root.tag):
+        problems.add(rel, "icon root element must be <svg>")
+        return
+    for name, value in root.attrib.items():
+        if name != "viewBox":
+            problems.add(rel, f"icon: unsupported attribute {name!r} on <svg>")
+        elif " ".join(value.split()) != "0 0 24 24":
+            problems.add(rel, 'icon viewBox must be "0 0 24 24"')
+    if root.text and root.text.strip():
+        problems.add(rel, "icon: unexpected text content in <svg>")
+    paths = 0
+    for child in root:
+        if local(child.tag) != "path" or not namespace_ok(child.tag):
+            problems.add(rel, f"icon: unsupported element <{local(child.tag)}>")
+            continue
+        paths += 1
+        if len(child) or (child.text and child.text.strip()):
+            problems.add(rel, "icon: <path> must be empty")
+        if child.tail and child.tail.strip():
+            problems.add(rel, "icon: unexpected text content in <svg>")
+        for name, value in child.attrib.items():
+            if name == "fill-rule":
+                if value.strip() not in ("evenodd", "nonzero"):
+                    problems.add(rel, f"icon: unsupported fill-rule {value!r}")
+            elif name != "d":
+                problems.add(rel, f"icon: unsupported attribute {name!r} on <path>")
+        d = child.attrib.get("d", "").strip()
+        if not d:
+            problems.add(rel, "icon: <path> is missing a non-empty 'd' attribute")
+        elif not ICON_PATH_RE.fullmatch(d) or d[0] not in "Mm":
+            problems.add(rel, "icon: invalid path syntax in <path>")
+    if paths == 0:
+        problems.add(rel, "icon: <svg> must contain at least one <path>")
+
+
+# ---- manifest readers: each mirrors one read* helper of the app's parser -------------
+
+
+def read_string(parent, key, where, problems):
+    if not present(parent, key):
+        problems.add(where, "missing")
+        return None
+    if not isinstance(parent[key], str):
+        problems.add(where, "must be a string")
+        return None
+    return parent[key]
+
+
+def read_optional_string(parent, key, where, problems):
+    if not present(parent, key):
+        return None
+    if not isinstance(parent[key], str):
+        problems.add(where, "must be a string")
+        return None
+    return parent[key]
+
+
+def read_int(parent, key, where, problems):
+    if not present(parent, key):
+        problems.add(where, "missing")
+        return None
+    if not is_int32(parent[key]):
+        problems.add(where, "must be an integer")
+        return None
+    return parent[key]
+
+
+def read_text(parent, key, where, problems):
+    if not present(parent, key):
+        problems.add(where, "missing")
+        return
+    check_text_object(parent[key], where, problems)
+
+
+def read_optional_text(parent, key, where, problems):
+    if present(parent, key):
+        read_text(parent, key, where, problems)
+
+
+def read_path(parent, key, where, problems, collect):
+    value = read_string(parent, key, where, problems)
+    if value is None:
+        return None
+    return check_path(value, where, problems, collect)
+
+
+def read_optional_path(parent, key, where, problems, collect):
+    value = read_optional_string(parent, key, where, problems)
+    if value is None:
+        return None
+    return check_path(value, where, problems, collect)
+
+
+def read_run_mode(parent, where, problems):
+    if not present(parent, "run"):
+        return
+    value = parent["run"]
+    if not isinstance(value, str):
+        problems.add(f"{where}.run", "must be a string")
+    elif value not in RUN_MODES:
+        problems.add(f"{where}.run", f"must be one of {sorted(RUN_MODES)}")
+
+
+def read_icon_name(parent, where, problems):
+    if not present(parent, "icon"):
+        return None
+    value = parent["icon"]
+    if not isinstance(value, str):
+        problems.add(f"{where}.icon", "must be a string")
+        return None
+    if value not in ICON_NAMES:
+        problems.add(f"{where}.icon", f"unknown icon {value!r}")
+        return None
+    return value
+
+
+def read_array(parent, key, where, problems):
+    if not present(parent, key):
+        return None
+    if not isinstance(parent[key], list):
+        problems.add(where, "must be an array")
+        return None
+    return parent[key]
+
+
+def read_item(array, index, where, problems):
+    item = array[index]
+    if not isinstance(item, dict):
+        problems.add(where, "must be an object")
+        return None
+    return item
+
+
+def read_contribution_id(item, where, seen, problems):
+    value = read_string(item, "id", f"{where}.id", problems)
+    if value is None:
+        return ""
+    if not CONTRIBUTION_ID_RE.fullmatch(value):
+        problems.add(f"{where}.id", "bad entry id (1-100 chars of [a-z0-9_-])")
+    elif value in seen:
+        problems.add(f"{where}.id", f"duplicate id {value!r}")
+    else:
+        seen.add(value)
+    return value
+
+
+def is_appended_key_text(text):
+    return bool(text.strip()) and utf16_length(text) <= MAX_KEY_LABEL and not any(is_iso_control(c) for c in text)
+
+
+def read_schema(manifest, problems):
+    if not present(manifest, "schema"):
+        problems.add("plugin.json", "schema is missing")
+    elif not is_int(manifest["schema"]):
+        problems.add("plugin.json", "schema must be an integer")
+    elif manifest["schema"] != SCHEMA:
+        problems.add("plugin.json", f"schema must be {SCHEMA}")
+
+
+def read_environments(manifest, problems):
+    value = read_array(manifest, "environments", "plugin.json environments", problems)
+    if value is None:
+        return
+    for i, env in enumerate(value):
+        where = f"plugin.json environments[{i}]"
+        if not isinstance(env, str):
+            problems.add(where, "must be a string")
+        elif not env.strip():
+            problems.add(where, "must not be blank")
+        elif not OS_ID_RE.fullmatch(env.strip()):
+            problems.add(where, f"bad os-release id {env!r}")
+
+
+def read_capabilities(manifest, problems):
+    value = read_array(manifest, "capabilities", "plugin.json capabilities", problems)
+    if value is None:
+        return
+    for i, cap in enumerate(value):
+        where = f"plugin.json capabilities[{i}]"
+        if not isinstance(cap, str):
+            problems.add(where, "must be a string")
+        elif cap not in CAPABILITIES and cap not in SPECIAL_CAPABILITIES:
+            problems.add(where, f"unknown capability {cap!r}")
+
+
+def read_requires(manifest, problems):
+    if not present(manifest, "requires"):
+        return
+    requires = manifest["requires"]
+    if not isinstance(requires, dict):
+        problems.add("plugin.json requires", "must be an object")
+        return
+    if present(requires, "root") and not isinstance(requires["root"], bool):
+        problems.add("plugin.json requires.root", "must be a boolean")
+    commands = read_array(requires, "commands", "plugin.json requires.commands", problems)
+    for i, cmd in enumerate(commands or []):
+        where = f"plugin.json requires.commands[{i}]"
+        if not isinstance(cmd, dict):
+            problems.add(where, "must be an object")
+            continue
+        name = read_string(cmd, "name", f"{where}.name", problems)
+        if name is not None and not name.strip():
+            problems.add(f"{where}.name", "must not be blank")
+        if not present(cmd, "packages"):
+            problems.add(f"{where}.packages", "missing")
+            continue
+        packages = cmd["packages"]
+        if not isinstance(packages, dict):
+            problems.add(f"{where}.packages", "must be an object")
+            continue
+        # An empty object is meaningless; the app accepts it, this tool does not.
+        if not packages:
+            problems.add(f"{where}.packages", "must not be empty")
+        for pm, pkg in packages.items():
+            if pm not in PACKAGE_MANAGERS:
+                problems.add(f"{where}.packages.{pm}", f"unknown package manager {pm!r}")
+            elif not isinstance(pkg, str):
+                problems.add(f"{where}.packages.{pm}", "must be a string")
+            elif not pkg.strip():
+                problems.add(f"{where}.packages.{pm}", "package name must not be blank")
+
+
+def read_dependencies(manifest, self_id, problems):
+    value = read_array(manifest, "dependencies", "plugin.json dependencies", problems)
+    if value is None:
+        return
+    seen = set()
+    for i, _ in enumerate(value):
+        where = f"dependencies[{i}]"
+        item = read_item(value, i, where, problems)
+        if item is None:
+            continue
+        dep_id = read_string(item, "id", f"{where}.id", problems)
+        if dep_id is not None:
+            if not (PLUGIN_ID_RE.fullmatch(dep_id) and "." in dep_id) or dep_id == self_id:
+                problems.add(f"{where}.id", "bad dependency id (must be a plugin id other than this plugin)")
+            elif dep_id in seen:
+                problems.add(f"{where}.id", f"duplicate id {dep_id!r}")
+            else:
+                seen.add(dep_id)
+        min_version = read_string(item, "minVersion", f"{where}.minVersion", problems)
+        if min_version is not None and not SEMVER_RE.fullmatch(min_version):
+            problems.add(f"{where}.minVersion", "minVersion must be semantic versioning")
+
+
+def read_exports(manifest, script_paths, problems):
+    value = read_array(manifest, "exports", "plugin.json exports", problems)
+    if value is None:
+        return
+    seen = set()
+    for i, _ in enumerate(value):
+        where = f"exports[{i}]"
+        item = read_item(value, i, where, problems)
+        if item is None:
+            continue
+        read_contribution_id(item, where, seen, problems)
+        read_path(item, "script", f"{where}.script", problems, script_paths)
 
 
 def check_manifest(manifest, root, problems):
     """plugin.json rules for schema 2; also collects referenced package paths.
 
     Returns (data_paths, script_paths): paths referenced by file/schema fields
-    versus paths referenced by script fields.
+    versus paths referenced by script fields. Like the app's parser it keeps going
+    after the first problem so one run reports everything.
     """
     if not isinstance(manifest, dict):
         problems.add("plugin.json", "must be a JSON object")
         return set(), set()
 
-    if manifest.get("schema") != SCHEMA:
-        problems.add("plugin.json", f"schema must be {SCHEMA}")
+    read_schema(manifest, problems)
 
-    plugin_id = manifest.get("id")
-    if not isinstance(plugin_id, str) or not ID_RE.fullmatch(plugin_id):
-        problems.add("plugin.json", "id must be 3-100 chars of [a-z0-9._-] starting alphanumeric")
-    if not isinstance(manifest.get("version"), str) or not SEMVER_RE.match(manifest["version"]):
-        problems.add("plugin.json", "version must be semantic versioning")
-    if not is_int(manifest.get("minAppVersion")) or manifest["minAppVersion"] < 1:
-        problems.add("plugin.json", "minAppVersion must be a positive integer")
+    plugin_id = read_string(manifest, "id", "plugin.json id", problems)
+    if plugin_id is not None and not (PLUGIN_ID_RE.fullmatch(plugin_id) and "." in plugin_id):
+        problems.add("plugin.json id", "id must be 3-100 chars of [a-z0-9._-] starting alphanumeric and contain a dot")
+    version = read_string(manifest, "version", "plugin.json version", problems)
+    if version is not None and not SEMVER_RE.fullmatch(version):
+        problems.add("plugin.json version", "version must be semantic versioning")
+    min_app = read_int(manifest, "minAppVersion", "plugin.json minAppVersion", problems)
+    # The app accepts any integer; a version below 1 can never be right.
+    if min_app is not None and min_app < 1:
+        problems.add("plugin.json minAppVersion", "minAppVersion must be a positive integer")
 
     for field in ("name", "summary", "description"):
-        check_text_object(manifest.get(field), f"plugin.json {field}", problems)
-    if not isinstance(manifest.get("developer"), str) or not manifest["developer"].strip():
-        problems.add("plugin.json", "developer must be a non-empty string")
-    if not isinstance(manifest.get("license"), str) or not manifest["license"].strip():
-        problems.add("plugin.json", "license must be a non-empty string")
-    source = manifest.get("source")
-    if not isinstance(source, str) or not source.startswith("https://"):
-        problems.add("plugin.json", "source must be a full https URL")
-    feedback = manifest.get("feedback")
-    if feedback is not None and (not isinstance(feedback, str) or not feedback.startswith("https://")):
-        problems.add("plugin.json", "feedback must be a full https URL")
+        read_text(manifest, field, f"plugin.json {field}", problems)
+    for field in ("developer", "license"):
+        value = read_string(manifest, field, f"plugin.json {field}", problems)
+        if value is not None and not value.strip():
+            problems.add(f"plugin.json {field}", "must be a non-empty string")
+    source = read_string(manifest, "source", "plugin.json source", problems)
+    if source is not None and not is_https_url(source):
+        problems.add("plugin.json source", "source must be a full https URL")
+    feedback = read_optional_string(manifest, "feedback", "plugin.json feedback", problems)
+    if feedback is not None and not is_https_url(feedback):
+        problems.add("plugin.json feedback", "feedback must be a full https URL")
 
     referenced = set()
     script_paths = set()
-    icon = manifest.get("icon")
-    if icon is not None:
-        icon_path = check_path(icon, "plugin.json icon", problems, referenced)
-        if icon_path and os.path.isfile(os.path.join(root, icon_path)):
-            check_icon(os.path.join(root, icon_path), icon_path, problems)
+    icon_path = read_optional_path(manifest, "icon", "plugin.json icon", problems, referenced)
+    if icon_path and os.path.isfile(os.path.join(root, icon_path)):
+        check_icon(os.path.join(root, icon_path), icon_path, problems)
 
-    environments = manifest.get("environments")
-    if environments is not None:
-        if not isinstance(environments, list) or not all(isinstance(e, str) for e in environments):
-            problems.add("plugin.json", "environments must be an array of strings")
-        else:
-            for i, env in enumerate(environments):
-                if not OS_ID_RE.match(env):
-                    problems.add(f"plugin.json environments[{i}]", f"bad os-release id {env!r}")
+    contributes = check_contributions(manifest, referenced, script_paths, problems)
+    ui_target_ids = contributes["ui_target_ids"]
+    settings = read_optional_string(manifest, "settings", "plugin.json settings", problems)
+    if settings is not None and settings not in ui_target_ids:
+        problems.add("plugin.json settings", f"settings {settings!r} does not name a contributed panel or page")
 
-    capabilities = manifest.get("capabilities")
-    if capabilities is not None:
-        if not isinstance(capabilities, list) or not all(isinstance(c, str) for c in capabilities):
-            problems.add("plugin.json", "capabilities must be an array of strings")
-        else:
-            for cap in capabilities:
-                if cap not in CAPABILITIES:
-                    problems.add("plugin.json", f"unknown capability {cap!r}")
+    read_environments(manifest, problems)
+    read_capabilities(manifest, problems)
+    read_dependencies(manifest, plugin_id, problems)
+    read_exports(manifest, script_paths, problems)
+    read_requires(manifest, problems)
+    return referenced, script_paths
 
-    requires = manifest.get("requires")
-    if requires is not None:
-        if not isinstance(requires, dict):
-            problems.add("plugin.json", "requires must be an object")
-        else:
-            root_req = requires.get("root")
-            if root_req is not None and not isinstance(root_req, bool):
-                problems.add("plugin.json", "requires.root must be a boolean")
-            commands = requires.get("commands")
-            if commands is not None:
-                if not isinstance(commands, list):
-                    problems.add("plugin.json", "requires.commands must be an array")
-                else:
-                    for i, cmd in enumerate(commands):
-                        where = f"plugin.json requires.commands[{i}]"
-                        if not isinstance(cmd, dict):
-                            problems.add(where, "must be an object")
-                            continue
-                        name = cmd.get("name")
-                        if not isinstance(name, str) or not name.strip():
-                            problems.add(where, "name must be a non-empty string")
-                        packages = cmd.get("packages")
-                        if not isinstance(packages, dict) or not packages:
-                            problems.add(where, "packages must be a non-empty object")
-                        else:
-                            for pm, pkg in packages.items():
-                                if pm not in PACKAGE_MANAGERS:
-                                    problems.add(f"{where}.packages", f"unknown package manager {pm!r}")
-                                if not isinstance(pkg, str) or not pkg.strip():
-                                    problems.add(f"{where}.packages.{pm}", "package name must be a non-empty string")
 
-    settings = manifest.get("settings")
-    if settings is not None and not isinstance(settings, str):
-        problems.add("plugin.json", "settings must be a panel id string")
-
-    contributes = manifest.get("contributes")
-    if contributes is None:
-        return referenced, script_paths
+def check_contributions(manifest, referenced, script_paths, problems):
+    """Returns {"ui_target_ids": set} for the cross references the caller still has to check."""
+    empty = {"ui_target_ids": set()}
+    if not present(manifest, "contributes"):
+        return empty
+    contributes = manifest["contributes"]
     if not isinstance(contributes, dict):
-        problems.add("plugin.json", "contributes must be an object")
-        return referenced, script_paths
+        problems.add("contributes", "must be an object")
+        return empty
     for key in contributes:
         if key not in CONTRIBUTE_KEYS:
             problems.add("plugin.json", f"unknown contributes key {key!r}")
 
+    def array(key):
+        return read_array(contributes, key, f"contributes.{key}", problems)
+
+    def each(key):
+        """Yield (where, item, index) for every object entry of contributes.<key>."""
+        entries = array(key)
+        for i in range(len(entries or [])):
+            where = f"contributes.{key}[{i}]"
+            item = read_item(entries, i, where, problems)
+            if item is not None:
+                yield where, item
+
+    # panels, then pages (page ids may not repeat a panel id), then everything that
+    # references them, in the same order as the app's readContributions.
     panel_ids = set()
-    panels = contributes.get("panels")
-    if panels is not None:
-        if not isinstance(panels, list):
-            problems.add("plugin.json", "contributes.panels must be an array")
-        else:
-            seen = set()
-            for i, item in enumerate(panels):
-                where = f"contributes.panels[{i}]"
-                if not isinstance(item, dict):
-                    problems.add(where, "must be an object")
-                    continue
-                pid = item.get("id")
-                if not isinstance(pid, str) or not ENTRY_ID_RE.fullmatch(pid):
-                    problems.add(where, "bad entry id")
-                elif pid in seen:
-                    problems.add(where, f"duplicate id {pid!r}")
-                else:
-                    seen.add(pid)
-                    panel_ids.add(pid)
-                check_text_object(item.get("title"), f"{where}.title", problems)
-                check_path(item.get("schema"), f"{where}.schema", problems, referenced)
-                check_path(item.get("script"), f"{where}.script", problems, script_paths)
-                run = item.get("run")
-                if run is not None and run not in RUN_MODES:
-                    problems.add(f"{where}.run", f"must be one of {sorted(RUN_MODES)}")
-                if item.get("info") is not None:
-                    check_text_object(item.get("info"), f"{where}.info", problems)
+    seen = set()
+    for where, item in each("panels"):
+        pid = read_contribution_id(item, where, seen, problems)
+        if pid:
+            panel_ids.add(pid)
+        read_text(item, "title", f"{where}.title", problems)
+        read_path(item, "schema", f"{where}.schema", problems, referenced)
+        read_path(item, "script", f"{where}.script", problems, script_paths)
+        read_run_mode(item, where, problems)
+        read_optional_text(item, "info", f"{where}.info", problems)
 
     page_ids = set()
-    pages = contributes.get("pages")
-    if pages is not None:
-        if not isinstance(pages, list):
-            problems.add("plugin.json", "contributes.pages must be an array")
-        else:
-            seen = set()
-            for i, item in enumerate(pages):
-                where = f"contributes.pages[{i}]"
-                if not isinstance(item, dict):
-                    problems.add(where, "must be an object")
-                    continue
-                pid = item.get("id")
-                if not isinstance(pid, str) or not ENTRY_ID_RE.fullmatch(pid):
-                    problems.add(where, "bad entry id")
-                elif pid in seen or pid in panel_ids:
-                    problems.add(where, f"duplicate id {pid!r}")
-                else:
-                    seen.add(pid)
-                    page_ids.add(pid)
-                check_text_object(item.get("title"), f"{where}.title", problems)
-                check_path(item.get("file"), f"{where}.file", problems, referenced)
-                check_path(item.get("script"), f"{where}.script", problems, script_paths)
-                run = item.get("run")
-                if run is not None and run not in RUN_MODES:
-                    problems.add(f"{where}.run", f"must be one of {sorted(RUN_MODES)}")
-                if item.get("info") is not None:
-                    check_text_object(item.get("info"), f"{where}.info", problems)
+    seen = set()
+    for where, item in each("pages"):
+        pid = read_contribution_id(item, where, seen, problems)
+        if pid and pid in panel_ids:
+            problems.add(f"{where}.id", f"duplicate id {pid!r}")
+        if pid:
+            page_ids.add(pid)
+        read_text(item, "title", f"{where}.title", problems)
+        read_path(item, "file", f"{where}.file", problems, referenced)
+        read_path(item, "script", f"{where}.script", problems, script_paths)
+        read_run_mode(item, where, problems)
+        read_optional_text(item, "info", f"{where}.info", problems)
 
     ui_target_ids = panel_ids | page_ids
-    if settings is not None and settings not in ui_target_ids:
-        problems.add("plugin.json", f"settings {settings!r} does not name a contributed panel or page")
 
-    def check_named_entries(key, title_field, path_fields, path_set=None):
-        if path_set is None:
-            path_set = referenced
-        value = contributes.get(key)
-        if value is None:
-            return
-        if not isinstance(value, list):
-            problems.add("plugin.json", f"contributes.{key} must be an array")
-            return
+    terminal_ids = read_terminal_actions(each, ui_target_ids, script_paths, problems)
+    environment_ids = read_environment_actions(each, ui_target_ids, script_paths, problems)
+    shortcut_targets = ui_target_ids | terminal_ids | environment_ids
+
+    for key in ("colorSchemes", "extraKeys"):
         seen = set()
-        for i, item in enumerate(value):
-            where = f"contributes.{key}[{i}]"
-            if not isinstance(item, dict):
-                problems.add(where, "must be an object")
-                continue
-            eid = item.get("id")
-            if not isinstance(eid, str) or not ENTRY_ID_RE.fullmatch(eid):
-                problems.add(where, "bad entry id")
-            elif eid in seen:
-                problems.add(where, f"duplicate id {eid!r}")
-            else:
-                seen.add(eid)
-            check_text_object(item.get(title_field), f"{where}.{title_field}", problems)
-            run = item.get("run")
-            if run is not None and run not in RUN_MODES:
-                problems.add(f"{where}.run", f"must be one of {sorted(RUN_MODES)}")
-            for field in path_fields:
-                check_path(item.get(field), f"{where}.{field}", problems, path_set)
+        for where, item in each(key):
+            read_contribution_id(item, where, seen, problems)
+            read_text(item, "name", f"{where}.name", problems)
+            read_optional_path(item, "file", f"{where}.file", problems, referenced)
+            read_optional_path(item, "script", f"{where}.script", problems, script_paths)
+            if present(item, "file") == present(item, "script"):
+                problems.add(where, "exactly one of file or script is required")
 
-    check_named_entries("colorSchemes", "name", ["file"])
-    check_named_entries("extraKeys", "name", ["file"])
-    check_named_entries("infoRows", "label", ["script"], script_paths)
-    check_named_entries("backgroundTasks", "title", ["script"], script_paths)
+    seen = set()
+    for where, item in each("extraKeyAdditions"):
+        read_contribution_id(item, where, seen, problems)
+        read_text(item, "name", f"{where}.name", problems)
+        read_extra_key_specs(item, f"{where}.keys", ui_target_ids, script_paths, problems)
 
-    for key in ("terminalActions", "environmentActions"):
-        value = contributes.get(key)
-        if value is None:
-            continue
-        if not isinstance(value, list):
-            problems.add("plugin.json", f"contributes.{key} must be an array")
-            continue
-        seen = set()
-        for i, item in enumerate(value):
-            where = f"contributes.{key}[{i}]"
-            if not isinstance(item, dict):
-                problems.add(where, "must be an object")
-                continue
-            eid = item.get("id")
-            if not isinstance(eid, str) or not ENTRY_ID_RE.fullmatch(eid):
-                problems.add(where, "bad entry id")
-            elif eid in seen:
-                problems.add(where, f"duplicate id {eid!r}")
-            else:
-                seen.add(eid)
-            check_text_object(item.get("title"), f"{where}.title", problems)
-            run = item.get("run")
-            if run is not None and run not in RUN_MODES:
-                problems.add(f"{where}.run", f"must be one of {sorted(RUN_MODES)}")
-            script = item.get("script")
-            panel = item.get("panel")
-            if (script is None) == (panel is None):
-                problems.add(where, "exactly one of script or panel is required")
-            if script is not None:
-                check_path(script, f"{where}.script", problems, script_paths)
-            if panel is not None:
-                if not isinstance(panel, str):
-                    problems.add(f"{where}.panel", "must be a panel id string")
-                elif panel not in ui_target_ids:
-                    problems.add(f"{where}.panel", f"unknown panel or page {panel!r}")
+    seen = set()
+    for where, item in each("infoRows"):
+        read_contribution_id(item, where, seen, problems)
+        read_text(item, "label", f"{where}.label", problems)
+        read_path(item, "script", f"{where}.script", problems, script_paths)
 
-    runtimes = contributes.get("runtimes")
-    if runtimes is not None:
-        if not isinstance(runtimes, list):
-            problems.add("plugin.json", "contributes.runtimes must be an array")
+    seen = set()
+    for where, item in each("runtimes"):
+        read_contribution_id(item, where, seen, problems)
+        read_text(item, "name", f"{where}.name", problems)
+        for field in ("create", "start", "stop", "status"):
+            read_path(item, field, f"{where}.{field}", problems, script_paths)
+
+    seen = set()
+    for where, item in each("backgroundTasks"):
+        every = read_int(item, "everyMinutes", f"{where}.everyMinutes", problems)
+        if every is not None and every < MIN_BACKGROUND_MINUTES:
+            problems.add(f"{where}.everyMinutes", f"must be an integer >= {MIN_BACKGROUND_MINUTES}")
+        read_contribution_id(item, where, seen, problems)
+        read_text(item, "title", f"{where}.title", problems)
+        read_path(item, "script", f"{where}.script", problems, script_paths)
+
+    seen = set()
+    for where, item in each("services"):
+        read_contribution_id(item, where, seen, problems)
+        read_text(item, "name", f"{where}.name", problems)
+        read_path(item, "script", f"{where}.script", problems, script_paths)
+
+    seen = set()
+    for where, item in each("mcpTools"):
+        name = read_string(item, "name", f"{where}.name", problems)
+        if name is not None and not TOOL_NAME_RE.fullmatch(name):
+            problems.add(f"{where}.name", "tool name must be 1-64 chars of [A-Za-z0-9_-]")
+        read_contribution_id(item, where, seen, problems)
+        read_text(item, "description", f"{where}.description", problems)
+        if not present(item, "inputSchema"):
+            problems.add(f"{where}.inputSchema", "missing")
+        elif not isinstance(item["inputSchema"], dict):
+            problems.add(f"{where}.inputSchema", "must be an object")
+        read_path(item, "script", f"{where}.script", problems, script_paths)
+        permission = read_string(item, "permission", f"{where}.permission", problems)
+        if permission is not None and permission not in MCP_PERMISSIONS:
+            problems.add(f"{where}.permission", f"must be one of {sorted(MCP_PERMISSIONS)}")
+
+    if present(contributes, "hooks"):
+        hooks = contributes["hooks"]
+        if not isinstance(hooks, dict):
+            problems.add("contributes.hooks", "must be an object")
         else:
-            seen = set()
-            for i, item in enumerate(runtimes):
-                where = f"contributes.runtimes[{i}]"
-                if not isinstance(item, dict):
-                    problems.add(where, "must be an object")
-                    continue
-                rid = item.get("id")
-                if not isinstance(rid, str) or not ENTRY_ID_RE.fullmatch(rid):
-                    problems.add(where, "bad entry id")
-                elif rid in seen:
-                    problems.add(where, f"duplicate id {rid!r}")
+            for event in hooks:
+                where = f"contributes.hooks.{event}"
+                if event not in HOOK_EVENTS:
+                    problems.add(where, f"unknown hook event {event!r}")
                 else:
-                    seen.add(rid)
-                check_text_object(item.get("name"), f"{where}.name", problems)
-                for field in ("create", "start", "stop", "status"):
-                    check_path(item.get(field), f"{where}.{field}", problems, script_paths)
+                    read_path(hooks, event, where, problems, script_paths)
 
-    tasks = contributes.get("backgroundTasks")
-    if tasks is not None:
-        if not isinstance(tasks, list):
-            problems.add("plugin.json", "contributes.backgroundTasks must be an array")
+    seen = set()
+    for where, item in each("shortcuts"):
+        read_contribution_id(item, where, seen, problems)
+        read_text(item, "title", f"{where}.title", problems)
+        target = read_string(item, "target", f"{where}.target", problems)
+        if target is not None and target not in shortcut_targets:
+            problems.add(f"{where}.target", f"unknown panel, page or action {target!r}")
+        read_icon_name(item, where, problems)
+
+    seen = set()
+    for where, item in each("onBoot"):
+        read_contribution_id(item, where, seen, problems)
+        read_optional_text(item, "title", f"{where}.title", problems)
+        read_path(item, "script", f"{where}.script", problems, script_paths)
+
+    seen = set()
+    for where, item in each("secrets"):
+        name = read_string(item, "name", f"{where}.name", problems)
+        if name:
+            if not CONTRIBUTION_ID_RE.fullmatch(name):
+                problems.add(f"{where}.name", "secret name must be 1-100 chars of [a-z0-9_-]")
+            elif name in seen:
+                problems.add(f"{where}.name", f"duplicate id {name!r}")
+            else:
+                seen.add(name)
+        read_text(item, "description", f"{where}.description", problems)
+
+    if present(contributes, "terminalStatus"):
+        status = contributes["terminalStatus"]
+        if not isinstance(status, dict):
+            problems.add("contributes.terminalStatus", "must be an object")
         else:
-            for i, item in enumerate(tasks):
-                where = f"contributes.backgroundTasks[{i}]"
-                if not isinstance(item, dict):
-                    problems.add(where, "must be an object")
-                    continue
-                every = item.get("everyMinutes")
-                if not is_int(every) or every < 15:
-                    problems.add(f"{where}.everyMinutes", "must be an integer >= 15")
+            read_path(status, "script", "contributes.terminalStatus.script", problems, script_paths)
 
-    return referenced, script_paths
+    return {"ui_target_ids": ui_target_ids}
+
+
+def read_action_target(item, where, ui_target_ids, script_paths, problems):
+    script = read_optional_path(item, "script", f"{where}.script", problems, script_paths)
+    panel = read_optional_string(item, "panel", f"{where}.panel", problems)
+    if script is None and panel is None:
+        problems.add(where, "exactly one of script or panel is required")
+    if script is not None and panel is not None:
+        problems.add(where, "exactly one of script or panel is required, not both")
+    if panel is not None and panel not in ui_target_ids:
+        problems.add(f"{where}.panel", f"unknown panel or page {panel!r}")
+    return script
+
+
+def read_terminal_actions(each, ui_target_ids, script_paths, problems):
+    ids = set()
+    seen = set()
+    for where, item in each("terminalActions"):
+        script = read_action_target(item, where, ui_target_ids, script_paths, problems)
+        kind = None
+        if present(item, "kind"):
+            if not isinstance(item["kind"], str):
+                problems.add(f"{where}.kind", "must be a string")
+            elif item["kind"] not in TERMINAL_ACTION_KINDS:
+                problems.add(f"{where}.kind", f"must be one of {sorted(TERMINAL_ACTION_KINDS)}")
+            else:
+                kind = item["kind"]
+        if kind == "toggle" and script is None:
+            problems.add(where, "a toggle action needs a script")
+        tid = read_contribution_id(item, where, seen, problems)
+        if tid:
+            ids.add(tid)
+        read_text(item, "title", f"{where}.title", problems)
+        read_run_mode(item, where, problems)
+        read_icon_name(item, where, problems)
+    return ids
+
+
+def read_environment_actions(each, ui_target_ids, script_paths, problems):
+    ids = set()
+    seen = set()
+    for where, item in each("environmentActions"):
+        read_action_target(item, where, ui_target_ids, script_paths, problems)
+        eid = read_contribution_id(item, where, seen, problems)
+        if eid:
+            ids.add(eid)
+        read_text(item, "title", f"{where}.title", problems)
+        read_run_mode(item, where, problems)
+    return ids
+
+
+def read_key_display(key, where, problems):
+    has_label = present(key, "label")
+    if has_label:
+        read_text(key, "label", f"{where}.label", problems)
+    icon = read_icon_name(key, where, problems)
+    if not has_label and icon is None:
+        problems.add(where, "an action key needs a label or an icon")
+
+
+def read_extra_key_specs(item, where, ui_target_ids, script_paths, problems):
+    if not present(item, "keys"):
+        problems.add(where, "missing")
+        return
+    keys = item["keys"]
+    if not isinstance(keys, list):
+        problems.add(where, "must be an array")
+        return
+    if not keys:
+        problems.add(where, "must not be empty")
+        return
+    for j, key in enumerate(keys):
+        key_where = f"{where}[{j}]"
+        if not isinstance(key, dict):
+            problems.add(key_where, "must be an object")
+            continue
+        if not present(key, "type"):
+            problems.add(f"{key_where}.type", "missing")
+            continue
+        ktype = key["type"]
+        if not isinstance(ktype, str):
+            problems.add(f"{key_where}.type", "must be a string")
+        elif ktype == "text":
+            text = read_string(key, "text", f"{key_where}.text", problems)
+            if text is not None and not is_appended_key_text(text.strip()):
+                problems.add(
+                    f"{key_where}.text",
+                    f"must be non-blank, at most {MAX_KEY_LABEL} characters, without control characters",
+                )
+        elif ktype == "script":
+            read_key_display(key, key_where, problems)
+            read_path(key, "script", f"{key_where}.script", problems, script_paths)
+            read_run_mode(key, key_where, problems)
+        elif ktype == "page":
+            page = read_string(key, "page", f"{key_where}.page", problems)
+            if page is not None and page not in ui_target_ids:
+                problems.add(f"{key_where}.page", f"unknown panel or page {page!r}")
+            read_key_display(key, key_where, problems)
+        else:
+            problems.add(f"{key_where}.type", f"unknown key type {ktype!r}")
+
+
+# ---- data files -----------------------------------------------------------------------
 
 
 def check_color_scheme(data, path, problems):
@@ -428,38 +887,55 @@ def check_color_scheme(data, path, problems):
         return
     for field in ("foreground", "background"):
         value = data.get(field)
-        if not isinstance(value, str) or not HEX_COLOR_RE.match(value):
+        if not isinstance(value, str) or not HEX_COLOR_RE.fullmatch(value):
             problems.add(path, f"{field} must be a #RRGGBB or #AARRGGBB color")
-    cursor = data.get("cursor")
-    if cursor is not None and (not isinstance(cursor, str) or not HEX_COLOR_RE.match(cursor)):
-        problems.add(path, "cursor must be a #RRGGBB or #AARRGGBB color")
+    if present(data, "cursor"):
+        cursor = data["cursor"]
+        if not isinstance(cursor, str) or not HEX_COLOR_RE.fullmatch(cursor):
+            problems.add(path, "cursor must be a #RRGGBB or #AARRGGBB color")
     ansi = data.get("ansi")
-    if not isinstance(ansi, list) or len(ansi) != 16:
-        problems.add(path, "ansi must be an array of exactly 16 colors")
+    if not isinstance(ansi, list) or len(ansi) != ANSI_COLOR_COUNT:
+        problems.add(path, f"ansi must be an array of exactly {ANSI_COLOR_COUNT} colors")
     else:
         for i, color in enumerate(ansi):
-            if not isinstance(color, str) or not HEX_COLOR_RE.match(color):
+            if not isinstance(color, str) or not HEX_COLOR_RE.fullmatch(color):
                 problems.add(path, f"ansi[{i}] must be a #RRGGBB or #AARRGGBB color")
-                break
 
 
 def check_extra_keys(data, path, problems):
-    rows = data.get("rows") if isinstance(data, dict) else data
+    if isinstance(data, dict):
+        rows = data.get("rows")
+    else:
+        rows = data
     if not isinstance(rows, list):
         problems.add(path, "extra-keys file must be a rows array or {\"rows\": [...]}")
         return
-    if len(rows) > 5:
-        problems.add(path, "extra-keys layout allows at most 5 rows")
+    kept = 0
     for i, row in enumerate(rows):
         if not isinstance(row, list):
             problems.add(path, f"row {i} must be an array")
             continue
-        if len(row) > 14:
-            problems.add(path, f"row {i} has more than 14 keys")
+        if len(row) > MAX_KEYS_PER_ROW:
+            problems.add(path, f"row {i} has more than {MAX_KEYS_PER_ROW} keys")
         for j, key in enumerate(row):
-            if not isinstance(key, str) or not key.strip() or len(key) > 64 or any(ord(c) < 32 for c in key):
-                problems.add(path, f"row {i} key {j} must be a non-empty string <= 64 chars without control characters")
-                break
+            text = key.strip() if isinstance(key, str) else None
+            if (
+                text is None
+                or not text
+                or utf16_length(text) > MAX_KEY_LABEL
+                or any(is_iso_control(c) for c in text)
+            ):
+                problems.add(
+                    path,
+                    f"row {i} key {j} must be a non-empty string <= {MAX_KEY_LABEL} chars without control characters",
+                )
+        # The app drops empty rows before counting.
+        if row:
+            kept += 1
+    if kept > MAX_KEY_ROWS:
+        problems.add(path, f"extra-keys layout allows at most {MAX_KEY_ROWS} rows")
+    if kept == 0:
+        problems.add(path, "extra-keys layout needs at least one non-empty row")
 
 
 def check_panel_schema(data, path, problems):
@@ -470,14 +946,14 @@ def check_panel_schema(data, path, problems):
     if kind not in ("form", "list"):
         problems.add(path, "kind must be \"form\" or \"list\"")
         return
+    # The app ignores a malformed submit/confirm; this tool reports it.
     for opt in ("submit", "confirm"):
-        if opt in data:
+        if present(data, opt):
             check_text_object(data[opt], f"{path} {opt}", problems)
     fields = data.get("fields")
-    if kind == "form":
-        if not isinstance(fields, list) or not fields:
-            problems.add(path, "a form panel needs at least one field")
-            return
+    if kind == "form" and (not isinstance(fields, list) or not fields):
+        problems.add(path, "a form panel needs at least one field")
+        return
     if fields is None:
         return
     if not isinstance(fields, list):
@@ -492,11 +968,13 @@ def check_panel_schema(data, path, problems):
         key = field.get("key")
         if not isinstance(key, str) or not FIELD_KEY_RE.fullmatch(key):
             problems.add(where, "key must be 1-64 chars of letters, digits, - or _")
+        elif key.startswith("__"):
+            problems.add(where, "keys starting with __ are reserved")
         elif key in seen_keys:
             problems.add(where, f"duplicate field key {key!r}")
         else:
             seen_keys.add(key)
-        check_text_object(field.get("label"), f"{where}.label", problems)
+        read_text(field, "label", f"{where}.label", problems)
         ftype = field.get("type", "text")
         if ftype not in ("text", "toggle", "choice"):
             problems.add(where, f"unknown field type {ftype!r}")
@@ -504,19 +982,20 @@ def check_panel_schema(data, path, problems):
         if ftype == "choice":
             options = field.get("options")
             # options may be omitted: panel.load then supplies them.
-            if options is not None:
-                if not isinstance(options, list):
-                    problems.add(where, "options must be an array")
+            if options is None:
+                continue
+            if not isinstance(options, list):
+                problems.add(where, "options must be an array")
+                continue
+            for j, option in enumerate(options):
+                ow = f"{where}.options[{j}]"
+                if not isinstance(option, dict):
+                    problems.add(ow, "must be an object")
                     continue
-                for j, option in enumerate(options):
-                    ow = f"{where}.options[{j}]"
-                    if not isinstance(option, dict):
-                        problems.add(ow, "must be an object")
-                        continue
-                    value = option.get("value")
-                    if not isinstance(value, str) or not value:
-                        problems.add(ow, "value must be a non-empty string")
-                    check_text_object(option.get("label"), f"{ow}.label", problems)
+                value = option.get("value")
+                if not isinstance(value, str) or not value.strip():
+                    problems.add(ow, "value must be a non-empty string")
+                read_text(option, "label", f"{ow}.label", problems)
 
 
 PAGE_COMPONENT_KEYS = {
@@ -536,45 +1015,93 @@ PAGE_COMPONENT_KEYS = {
 }
 
 
-def check_page_action(action, where, ui_target_ids, problems):
+def reject_unknown_keys(obj, allowed, where, problems):
+    extra = set(obj) - allowed
+    if extra:
+        problems.add(where, f"unknown keys {sorted(extra)}; allowed: {sorted(allowed)}")
+
+
+def check_page_action(action, where, ui_target_ids, problems, required=True):
+    """A page action object; `required` makes an absent value a problem (optional on lists)."""
+    if action is None:
+        if required:
+            problems.add(where, "missing; an action is required here")
+        return
     if not isinstance(action, dict):
         problems.add(where, "action must be an object")
         return
     atype = action.get("type")
-    if atype == "submit":
-        extra = set(action) - {"type"}
-        if extra:
-            problems.add(where, f"unknown action keys {sorted(extra)}")
-    elif atype == "back":
-        extra = set(action) - {"type"}
-        if extra:
-            problems.add(where, f"unknown action keys {sorted(extra)}")
+    if not isinstance(atype, str):
+        problems.add(f"{where}.type", "missing or not a string")
+    elif atype in ("submit", "back"):
+        reject_unknown_keys(action, {"type"}, where, problems)
     elif atype == "page":
-        extra = set(action) - {"type", "page"}
-        if extra:
-            problems.add(where, f"unknown action keys {sorted(extra)}")
+        reject_unknown_keys(action, {"type", "page"}, where, problems)
         page = action.get("page")
-        if not isinstance(page, str) or page not in ui_target_ids:
+        if not isinstance(page, str):
+            problems.add(f"{where}.page", "missing or not a string; it names a page or panel id")
+        elif page not in ui_target_ids:
             problems.add(f"{where}.page", f"unknown panel or page {page!r}")
     elif atype == "confirm":
-        extra = set(action) - {"type", "text", "action"}
-        if extra:
-            problems.add(where, f"unknown action keys {sorted(extra)}")
-        check_text_object(action.get("text"), f"{where}.text", problems)
+        reject_unknown_keys(action, {"type", "text", "action"}, where, problems)
+        read_text(action, "text", f"{where}.text", problems)
         check_page_action(action.get("action"), f"{where}.action", ui_target_ids, problems)
     else:
         problems.add(f"{where}.type", f"unknown action type {atype!r}")
+
+
+def check_page_options(comp, where, problems):
+    if not present(comp, "options"):
+        return
+    options = comp["options"]
+    if not isinstance(options, list):
+        problems.add(f"{where}.options", "must be an array of {\"value\", \"label\"} objects")
+        return
+    for i, option in enumerate(options):
+        ow = f"{where}.options[{i}]"
+        if not isinstance(option, dict):
+            problems.add(ow, "must be an object with \"value\" and \"label\"")
+            continue
+        reject_unknown_keys(option, {"value", "label"}, ow, problems)
+        value = option.get("value")
+        if not isinstance(value, str) or not value.strip():
+            problems.add(f"{ow}.value", "must be a non-blank string")
+        read_text(option, "label", f"{ow}.label", problems)
+
+
+def check_page_number(comp, key, where, problems, required=False):
+    if not present(comp, key):
+        if required:
+            problems.add(f"{where}.{key}", "missing; a number is required")
+        return None
+    if not is_number(comp[key]):
+        problems.add(f"{where}.{key}", "must be a finite number")
+        return None
+    return comp[key]
+
+
+def check_page_bool(comp, key, where, problems):
+    if present(comp, key) and not isinstance(comp[key], bool):
+        problems.add(f"{where}.{key}", "must be true or false")
+        return None
+    return comp.get(key)
+
+
+def check_page_string(comp, key, where, problems):
+    if present(comp, key) and not isinstance(comp[key], str):
+        problems.add(f"{where}.{key}", "must be a string")
 
 
 def check_page_schema(data, path, ui_target_ids, problems):
     if not isinstance(data, dict):
         problems.add(path, "page file must be a JSON object")
         return
-    extra = set(data) - {"components"}
-    if extra:
-        problems.add(path, f"unknown keys {sorted(extra)}")
+    reject_unknown_keys(data, {"components"}, path, problems)
     components = data.get("components")
-    if not isinstance(components, list) or not components:
+    if not isinstance(components, list):
+        problems.add(path, "components must be an array")
+        return
+    if not components:
         problems.add(path, "components must be a non-empty array")
         return
     seen_ids = set()
@@ -584,98 +1111,131 @@ def check_page_schema(data, path, ui_target_ids, problems):
             problems.add(where, "must be an object")
             continue
         ctype = comp.get("type")
+        if not isinstance(ctype, str):
+            problems.add(f"{where}.type", "missing or not a string")
+            continue
         allowed = PAGE_COMPONENT_KEYS.get(ctype)
         if allowed is None:
             problems.add(f"{where}.type", f"unknown component type {ctype!r}")
             continue
-        comp_extra = set(comp) - allowed
-        if comp_extra:
-            problems.add(where, f"unknown keys {sorted(comp_extra)}")
+        reject_unknown_keys(comp, allowed, where, problems)
         cid = comp.get("id")
         if not isinstance(cid, str) or not FIELD_KEY_RE.fullmatch(cid):
             problems.add(f"{where}.id", "id must be 1-64 chars of letters, digits, - or _")
-        elif cid in seen_ids:
+            continue
+        if cid in seen_ids:
             problems.add(f"{where}.id", f"duplicate component id {cid!r}")
-        else:
-            seen_ids.add(cid)
-        if ctype in ("heading", "empty"):
-            check_text_object(comp.get("text"), f"{where}.text", problems)
-        elif ctype == "info":
-            check_text_object(comp.get("label"), f"{where}.label", problems)
-            if comp.get("value") is not None:
-                check_text_object(comp.get("value"), f"{where}.value", problems)
-        elif ctype == "action":
-            check_text_object(comp.get("title"), f"{where}.title", problems)
-            if comp.get("value") is not None:
-                check_text_object(comp.get("value"), f"{where}.value", problems)
-            check_page_action(comp.get("action"), f"{where}.action", ui_target_ids, problems)
-        elif ctype == "list":
-            if comp.get("title") is not None:
-                check_text_object(comp.get("title"), f"{where}.title", problems)
-            if comp.get("action") is not None:
-                check_page_action(comp.get("action"), f"{where}.action", ui_target_ids, problems)
-        elif ctype == "buttons":
-            buttons = comp.get("buttons")
-            if not isinstance(buttons, list) or not buttons:
-                problems.add(f"{where}.buttons", "must be a non-empty array")
+        seen_ids.add(cid)
+        check_page_component(ctype, comp, where, ui_target_ids, problems)
+
+
+def check_page_component(ctype, comp, where, ui_target_ids, problems):
+    def text(key, required=True):
+        if required or present(comp, key):
+            read_text(comp, key, f"{where}.{key}", problems)
+
+    if ctype in ("heading", "empty"):
+        text("text")
+    elif ctype == "info":
+        text("label")
+        text("value", False)
+    elif ctype == "action":
+        text("title")
+        text("value", False)
+        read_icon_name(comp, where, problems)
+        check_page_action(comp.get("action"), f"{where}.action", ui_target_ids, problems)
+    elif ctype == "text":
+        text("label")
+        multiline = check_page_bool(comp, "multiline", where, problems)
+        password = check_page_bool(comp, "password", where, problems)
+        if multiline and password:
+            problems.add(f"{where}.password", "\"password\" cannot combine with \"multiline\"")
+        text("placeholder", False)
+        check_page_string(comp, "value", where, problems)
+    elif ctype == "number":
+        text("label")
+        for key in ("min", "max", "step", "value"):
+            check_page_number(comp, key, where, problems)
+    elif ctype == "toggle":
+        text("label")
+        check_page_bool(comp, "value", where, problems)
+    elif ctype == "radio":
+        text("label")
+        check_page_options(comp, where, problems)
+        check_page_string(comp, "value", where, problems)
+    elif ctype == "multiselect":
+        text("label")
+        check_page_options(comp, where, problems)
+        value = comp.get("value")
+        if value is not None:
+            if not isinstance(value, list):
+                problems.add(f"{where}.value", "must be an array of strings")
             else:
-                for j, btn in enumerate(buttons):
-                    bw = f"{where}.buttons[{j}]"
-                    if not isinstance(btn, dict):
-                        problems.add(bw, "must be an object")
-                        continue
-                    btn_extra = set(btn) - {"label", "icon", "action"}
-                    if btn_extra:
-                        problems.add(bw, f"unknown keys {sorted(btn_extra)}")
-                    check_text_object(btn.get("label"), f"{bw}.label", problems)
-                    check_page_action(btn.get("action"), f"{bw}.action", ui_target_ids, problems)
-        else:
-            if "label" in allowed and (ctype != "progress" or comp.get("label") is not None):
-                check_text_object(comp.get("label"), f"{where}.label", problems)
+                for k, item in enumerate(value):
+                    if not isinstance(item, str):
+                        problems.add(f"{where}.value[{k}]", "must be a string")
+    elif ctype == "slider":
+        text("label")
+        low = check_page_number(comp, "min", where, problems, required=True)
+        high = check_page_number(comp, "max", where, problems, required=True)
+        if low is not None and high is not None and low >= high:
+            problems.add(f"{where}.max", "\"max\" must be greater than \"min\"")
+        step = check_page_number(comp, "step", where, problems)
+        if step is not None and step <= 0:
+            problems.add(f"{where}.step", "\"step\" must be a positive number")
+        check_page_number(comp, "value", where, problems)
+    elif ctype == "list":
+        text("title", False)
+        check_page_action(comp.get("action"), f"{where}.action", ui_target_ids, problems, required=False)
+    elif ctype == "buttons":
+        buttons = comp.get("buttons")
+        if not isinstance(buttons, list) or not buttons:
+            problems.add(f"{where}.buttons", "missing or empty; a button row needs at least one button")
+            return
+        for j, btn in enumerate(buttons):
+            bw = f"{where}.buttons[{j}]"
+            if not isinstance(btn, dict):
+                problems.add(bw, "must be an object with \"label\" and \"action\"")
+                continue
+            reject_unknown_keys(btn, {"label", "icon", "action"}, bw, problems)
+            read_text(btn, "label", f"{bw}.label", problems)
+            read_icon_name(btn, bw, problems)
+            check_page_action(btn.get("action"), f"{bw}.action", ui_target_ids, problems)
+    elif ctype == "progress":
+        text("label", False)
+        check_page_number(comp, "value", where, problems)
 
 
 def check_data_files(root, manifest, problems):
     """Validate files the manifest points at plus every JSON data file in the package."""
-    contributes = manifest.get("contributes") or {}
+    contributes = manifest.get("contributes")
+    if not isinstance(contributes, dict):
+        contributes = {}
 
     def entries(key):
         value = contributes.get(key)
         return value if isinstance(value, list) else []
 
-    for item in entries("colorSchemes"):
-        file = item.get("file") if isinstance(item, dict) else None
-        if isinstance(file, str):
-            path = os.path.join(root, file.replace("/", os.sep))
-            data = read_json_file(path, problems)
-            if data is not None:
-                check_color_scheme(data, file, problems)
-    for item in entries("extraKeys"):
-        file = item.get("file") if isinstance(item, dict) else None
-        if isinstance(file, str):
-            path = os.path.join(root, file.replace("/", os.sep))
-            data = read_json_file(path, problems)
-            if data is not None:
-                check_extra_keys(data, file, problems)
-    for item in entries("panels"):
-        schema = item.get("schema") if isinstance(item, dict) else None
-        if isinstance(schema, str):
-            path = os.path.join(root, schema.replace("/", os.sep))
-            data = read_json_file(path, problems)
-            if data is not None:
-                check_panel_schema(data, schema, problems)
+    def read_listed(key, field, check):
+        for item in entries(key):
+            file = item.get(field) if isinstance(item, dict) else None
+            if isinstance(file, str):
+                data = read_json_file(os.path.join(root, file.replace("/", os.sep)), problems, file)
+                if data is not None:
+                    check(data, file)
+
+    # Script-sourced color schemes and key layouts generate their data at run time and
+    # have no static file to check.
+    read_listed("colorSchemes", "file", lambda d, f: check_color_scheme(d, f, problems))
+    read_listed("extraKeys", "file", lambda d, f: check_extra_keys(d, f, problems))
+    read_listed("panels", "schema", lambda d, f: check_panel_schema(d, f, problems))
     ui_target_ids = {
         item.get("id")
         for key in ("panels", "pages")
         for item in entries(key)
         if isinstance(item, dict) and isinstance(item.get("id"), str)
     }
-    for item in entries("pages"):
-        file = item.get("file") if isinstance(item, dict) else None
-        if isinstance(file, str):
-            path = os.path.join(root, file.replace("/", os.sep))
-            data = read_json_file(path, problems)
-            if data is not None:
-                check_page_schema(data, file, ui_target_ids, problems)
+    read_listed("pages", "file", lambda d, f: check_page_schema(d, f, ui_target_ids, problems))
 
     # Every other .json file must at least parse; plugin-private data files
     # (mirror lists etc.) get a generic shape check by the plugin itself.
@@ -686,9 +1246,7 @@ def check_data_files(root, manifest, problems):
             rel = os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/")
             if rel == "plugin.json":
                 continue
-            data = read_json_file(os.path.join(dirpath, name), problems)
-            if data is None:
-                continue
+            read_json_file(os.path.join(dirpath, name), problems, rel)
 
 
 def check_scripts(root, referenced, problems):
@@ -750,14 +1308,18 @@ def check_package_rules(root, problems):
         dirnames[:] = [d for d in dirnames if not os.path.islink(os.path.join(dirpath, d))]
         for name in filenames:
             path = os.path.join(dirpath, name)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
+            # The same containment rule the app applies to zip entry names.
+            if "\\" in name or any(seg in ("", ".", "..") for seg in rel.split("/")):
+                problems.add(rel, "illegal package entry name")
             if os.path.islink(path):
-                problems.add(os.path.relpath(path, root), "symbolic links are not allowed")
+                problems.add(rel, "symbolic links are not allowed")
                 continue
             count += 1
             size = os.path.getsize(path)
             total += size
             if size > MAX_FILE_SIZE:
-                problems.add(os.path.relpath(path, root), "file exceeds 20 MiB")
+                problems.add(rel, "file exceeds 20 MiB")
     if count > MAX_ENTRIES:
         problems.add(root, f"{count} entries exceeds the {MAX_ENTRIES} limit")
     if total > MAX_TOTAL_SIZE:

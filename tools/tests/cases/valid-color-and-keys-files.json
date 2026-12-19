@@ -1,0 +1,89 @@
+{
+  "description": "Static color scheme and key layout, empty rows dropped",
+  "manifest": {
+    "schema": 2,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 1,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "contributes": {
+      "colorSchemes": [
+        {
+          "id": "c",
+          "name": {
+            "en": "C"
+          },
+          "file": "colors/c.json"
+        }
+      ],
+      "extraKeys": [
+        {
+          "id": "k",
+          "name": {
+            "en": "K"
+          },
+          "file": "keys/k.json"
+        }
+      ]
+    }
+  },
+  "expect": "ok",
+  "files": {
+    "colors/c.json": {
+      "foreground": "#FFFFFF",
+      "background": "#000000",
+      "cursor": null,
+      "ansi": [
+        "#000000",
+        "#000000",
+        "#000000",
+        "#000000",
+        "#000000",
+        "#000000",
+        "#000000",
+        "#000000",
+        "#000000",
+        "#000000",
+        "#000000",
+        "#000000",
+        "#000000",
+        "#000000",
+        "#000000",
+        "#000000"
+      ]
+    },
+    "keys/k.json": {
+      "rows": [
+        [
+          "ESC",
+          "TAB"
+        ],
+        [],
+        [
+          "a"
+        ],
+        [
+          "b"
+        ],
+        [
+          "c"
+        ],
+        [
+          "d"
+        ],
+        []
+      ]
+    }
+  }
+}

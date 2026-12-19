@@ -1,0 +1,29 @@
+{
+  "description": "check.py reports a bad icon file; the app only logs it",
+  "manifest": {
+    "schema": 2,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 1,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "icon": "icon.svg"
+  },
+  "expect": [
+    "icon"
+  ],
+  "appAccepts": true,
+  "files": {
+    "icon.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle r=\"3\"/></svg>"
+  }
+}
