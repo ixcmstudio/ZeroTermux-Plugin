@@ -17,6 +17,7 @@ The manifest, data-file and package rules mirror the app's parsers; see
 tools/CHECK_PARITY.md for the rule-by-rule correspondence.
 """
 
+import copy
 import json
 import os
 import re
@@ -1389,6 +1390,867 @@ def check_package_rules(root, problems):
         problems.add(root, f"unpacked size {total} exceeds the 50 MiB limit")
 
 
+# ---- schema 3 -----------------------------------------------------------
+# Mirrors PluginManifestParserV3.kt (protocol spec 1.1-1.7). As in the app, the schema 2
+# rules are not repeated here: check_manifest runs on a view of the manifest with the
+# schema 3 additions taken out and each `program: true` handler replaced by
+# PROGRAM_PLACEHOLDER, which the file checks then ignore. The region contracts below are
+# copied from doc/schema/regions/*.json in ZeroTermux-Next (branch feature/plugin-v3);
+# keep them in step with those files.
+
+SCHEMA3 = 3
+SCHEMA3_MIN_APP_VERSION = 5
+SCHEMA3_CAPABILITIES = {"read-environments", "read-sessions", "storage", "secrets", "plugin-calls"}
+PROGRAM_PLACEHOLDER = "program/placeholder.sh"
+
+SCHEMA3_TOP_KEYS = {
+    "schema", "id", "version", "minAppVersion", "name", "summary", "description", "developer", "license",
+    "source", "feedback", "icon", "environments", "capabilities", "dependencies", "exports", "requires",
+    "contributes", "settings", "intercepts",
+}
+# Keys of each schema 2 contribution list's items, plus `program` where a script may be replaced.
+SCHEMA3_ITEM_KEYS = {
+    "colorSchemes": {"id", "name", "file", "script", "program"},
+    "extraKeys": {"id", "name", "file", "script", "program"},
+    "terminalActions": {"id", "title", "script", "program", "panel", "run", "icon", "kind"},
+    "environmentActions": {"id", "title", "script", "program", "panel", "run"},
+    "panels": {"id", "title", "schema", "script", "program", "run", "info"},
+    "pages": {"id", "title", "file", "script", "program", "run", "info"},
+    "infoRows": {"id", "label", "script", "program"},
+    "runtimes": {"id", "name", "create", "start", "stop", "status"},
+    "backgroundTasks": {"id", "title", "script", "everyMinutes"},
+    "services": {"id", "name", "script"},
+    "mcpTools": {"id", "name", "description", "inputSchema", "script", "program", "permission"},
+    "shortcuts": {"id", "title", "target", "icon"},
+    "onBoot": {"id", "title", "script"},
+    "secrets": {"name", "description"},
+}
+SCHEMA3_OLD_CONTRIBUTE_KEYS = set(SCHEMA3_ITEM_KEYS) | {"extraKeyAdditions", "terminalStatus"}
+SCHEMA3_NEW_CONTRIBUTE_KEYS = {
+    "program", "settingsEntries", "terminalLayouts", "terminalGestures", "terminalKeyboard",
+    "terminalToolbar", "terminalDecorations",
+}
+# Lists whose items may use `program: true` instead of `script`, and whether `script` is then mandatory.
+SCHEMA3_PROGRAM_LISTS = {
+    "colorSchemes": False,
+    "extraKeys": False,
+    "terminalActions": False,
+    "environmentActions": False,
+    "panels": True,
+    "pages": True,
+    "infoRows": True,
+    "mcpTools": True,
+}
+# Static contributes keys that stand for data the app reads itself, per surface region name.
+SCHEMA3_STATIC_KEYS = {
+    "terminal.menu": ["terminalActions"],
+    "terminal.keys": ["extraKeys", "extraKeyAdditions"],
+    "terminal.status": ["terminalStatus"],
+    "terminal.colorScheme": ["colorSchemes"],
+    "environment.details": ["infoRows", "environmentActions"],
+    "home.entries": ["shortcuts"],
+    "settings.entries": ["settingsEntries"],
+    "terminal.layout": ["terminalLayouts"],
+    "terminal.gesture": ["terminalGestures"],
+    "terminal.keyboard": ["terminalKeyboard"],
+    "terminal.toolbar": ["terminalToolbar"],
+    "terminal.decorations": ["terminalDecorations"],
+}
+# New static key to the region it needs declared in `intercepts` with modify-result.
+SCHEMA3_KEY_REGIONS = {
+    "settingsEntries": "settings.entries",
+    "terminalLayouts": "terminal.layout",
+    "terminalGestures": "terminal.gesture",
+    "terminalKeyboard": "terminal.keyboard",
+    "terminalToolbar": "terminal.toolbar",
+    "terminalDecorations": "terminal.decorations",
+}
+ACTIVATION_LIMIT = 16
+SETTINGS_ENTRY_LIMIT = 16
+TOOLBAR_ADD_LIMIT = 8
+DECORATION_LIMIT = 32
+PATTERN_LIMIT = 256
+WORD_CHARACTERS_LIMIT = 32
+SEND_TEXT_LIMIT = 1024
+TERMINAL_GESTURES = {
+    "tap", "double-tap", "long-press", "swipe-left", "swipe-right", "swipe-up", "swipe-down", "pinch",
+}
+TERMINAL_HOST_COMMANDS = {"paste", "new-session", "switch-session", "toggle-keyboard", "font-larger", "font-smaller"}
+DECORATION_MATCHES = {"pattern", "osc8-link", "prompt"}
+DECORATION_STYLES = {"link", "highlight", "underline", "marker"}
+INTERCEPT_ORDERS = {"early", "normal", "late"}
+INTERCEPT_PHASES = {"before", "after"}
+REGION_BEHAVIORS = {"observe", "modify-args", "modify-result", "cancel", "replace"}
+TERMINAL_KEY_RE = re.compile(
+    r"((ctrl|alt|shift|meta)\+)*([a-z0-9]|enter|tab|esc|backspace|delete|up|down|left|right|home|end|"
+    r"pageup|pagedown|f([1-9]|1[0-2])|volume-up|volume-down)"
+)
+REGION_NAME_RE = re.compile(r"[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*){1,2}")
+REGION_MAJOR_RE = re.compile(r"[1-9][0-9]{0,3}")
+# name -> (major, category, region is experimental, {behavior: behavior is experimental})
+REGION_CONTRACTS = {
+    "environment.create": (1, "blocking", False, {"observe": False, "modify-args": False, "cancel": False}),
+    "environment.details": (1, "surface", False, {"modify-result": False}),
+    "environment.start": (1, "blocking", False, {"observe": False, "modify-args": False, "cancel": False, "replace": False}),
+    "environment.stop": (1, "blocking", False, {"observe": False, "replace": False}),
+    "home.entries": (1, "surface", False, {"modify-result": False}),
+    "plugin.settings": (1, "surface", False, {"modify-result": False}),
+    "session.close": (1, "notification", False, {"observe": False}),
+    "session.input": (1, "streaming", True, {"observe": False, "modify-args": False, "cancel": False, "replace": False}),
+    "session.open": (1, "blocking", False, {"observe": False, "modify-args": False, "cancel": False, "replace": False}),
+    "session.output": (1, "streaming", False, {"observe": False, "modify-args": True}),
+    "settings.entries": (1, "surface", False, {"modify-result": False}),
+    "terminal.colorScheme": (1, "surface", False, {"modify-result": False}),
+    "terminal.decorations": (1, "surface", True, {"modify-result": False}),
+    "terminal.gesture": (1, "surface", True, {"modify-result": False}),
+    "terminal.keyboard": (1, "surface", True, {"modify-result": False}),
+    "terminal.keys": (1, "surface", False, {"modify-result": False}),
+    "terminal.layout": (1, "surface", True, {"modify-result": False}),
+    "terminal.menu": (1, "surface", False, {"modify-result": False}),
+    "terminal.status": (1, "surface", False, {"modify-result": False}),
+    "terminal.toolbar": (1, "surface", True, {"modify-result": False}),
+}
+
+REGION_PROBLEM_MESSAGES = {
+    "unknown": "unknown region",
+    "version": "region version is not offered by this app",
+    "no-behaviors": "may names no behavior",
+    "not-offered": "may names a behavior the region does not offer",
+    "experimental": "region or behavior is experimental; set experimental to true to accept it",
+    "duplicate": "region is declared more than once",
+}
+
+
+def is_schema3(manifest):
+    value = manifest.get("schema") if isinstance(manifest, dict) else None
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == SCHEMA3
+
+
+def parse_region_id(text):
+    """(name, major) for `name@major` as the app's RegionId.parse reads it, or None."""
+    if not isinstance(text, str):
+        return None
+    parts = text.split("@")
+    if len(parts) != 2:
+        return None
+    name, major = parts
+    if len(name) > 48 or not REGION_NAME_RE.fullmatch(name) or not REGION_MAJOR_RE.fullmatch(major):
+        return None
+    return name, int(major)
+
+
+def region_problem(region, may, experimental):
+    """The first reason a schema 3 declaration is refused (the app's RegionCatalog.problemWith)."""
+    name, major = region
+    contract = REGION_CONTRACTS.get(name)
+    if contract is None:
+        return "unknown"
+    if major != contract[0]:
+        return "version"
+    if not may:
+        return "no-behaviors"
+    offered = contract[3]
+    if not set(may) <= set(offered):
+        return "not-offered"
+    region_experimental = contract[2]
+    if any(region_experimental or offered[b] for b in may) and not experimental:
+        return "experimental"
+    return None
+
+
+def as_list(value):
+    return value if isinstance(value, list) else []
+
+
+def valid_decoration_pattern(pattern):
+    if not pattern or utf16_length(pattern) > PATTERN_LIMIT:
+        return False
+    try:
+        re.compile(pattern)
+    except re.error:
+        return False
+    return True
+
+
+class _Schema3:
+    """Reads the schema 3 additions and builds the schema 2 view; problems go to the shared Problems."""
+
+    def __init__(self, manifest, problems):
+        self.manifest = manifest
+        self.problems = problems
+        contributes = manifest.get("contributes")
+        self.contributes = contributes if isinstance(contributes, dict) else None
+        self.has_program = self.contributes is not None and isinstance(self.contributes.get("program"), dict)
+        self.referenced = set()
+        self.scripts = set()
+        self.program_uses = []
+        self.intercepts = []
+        self.schema3_caps = set()
+
+    def add(self, where, message):
+        self.problems.add(where, message)
+
+    def rule(self, where):
+        self.add(where, "is not a value the app accepts here")
+
+    def unknown(self, obj, allowed, where):
+        for key in obj:
+            if key not in allowed:
+                self.add(where, f"unknown key {key!r}")
+
+    def objects(self, values, where):
+        """(item, path) for each object in `values`; other elements are reported."""
+        result = []
+        for i, item in enumerate(values):
+            path = f"{where}[{i}]"
+            if isinstance(item, dict):
+                result.append((item, path))
+            else:
+                self.add(path, "must be an object")
+        return result
+
+    def array(self, parent, key, where):
+        """The list under `key`, or None when absent; a present non-array is reported."""
+        if not present(parent, key):
+            return None
+        value = parent[key]
+        if not isinstance(value, list):
+            self.add(where, "must be an array")
+            return None
+        return value
+
+    def string(self, obj, key, where):
+        if not present(obj, key):
+            self.add(where, "missing")
+            return None
+        if not isinstance(obj[key], str):
+            self.add(where, "must be a string")
+            return None
+        return obj[key]
+
+    def optional_string(self, obj, key, where):
+        return self.string(obj, key, where) if present(obj, key) else None
+
+    def text(self, obj, key, where):
+        if not present(obj, key):
+            self.add(f"{where}.{key}", "missing")
+            return
+        check_text_object(obj[key], f"{where}.{key}", self.problems)
+
+    def path(self, obj, key, where, collect):
+        """A required package path; `collect` gets it when valid."""
+        if not present(obj, key):
+            self.add(where, "missing")
+            return None
+        return check_path(obj[key], where, self.problems, collect)
+
+    def optional_bool(self, obj, key, where):
+        if not present(obj, key):
+            return None
+        if not isinstance(obj[key], bool):
+            self.add(where, "must be true or false")
+            return None
+        return obj[key]
+
+    def program_flag(self, item, where):
+        if not present(item, "program"):
+            return False
+        if not isinstance(item["program"], bool):
+            self.add(f"{where}.program", "must be true or false")
+            return False
+        return item["program"]
+
+    def run_mode(self, item, where):
+        if not present(item, "run"):
+            return None
+        value = item["run"]
+        if not isinstance(value, str):
+            self.add(f"{where}.run", "must be a string")
+            return None
+        if value not in RUN_MODES:
+            self.add(f"{where}.run", f"unknown run mode {value!r}")
+            return None
+        return value
+
+    def contribution_id(self, item, where, seen):
+        return read_contribution_id(item, where, seen, self.problems)
+
+    def icon(self, item, where):
+        if not present(item, "icon"):
+            return
+        value = item["icon"]
+        if not isinstance(value, str):
+            self.add(f"{where}.icon", "must be a string")
+        elif value not in ICON_NAMES:
+            self.add(f"{where}.icon", f"unknown icon {value!r}")
+
+    def after(self, item, where):
+        if item.get("after") is None:
+            return
+        value = item["after"]
+        if not isinstance(value, str) or not CONTRIBUTION_ID_RE.fullmatch(value):
+            self.rule(f"{where}.after")
+
+    def ids(self, key):
+        """The string ids of the objects in contributes[key]."""
+        if self.contributes is None:
+            return set()
+        return {item["id"] for item in as_list(self.contributes.get(key))
+                if isinstance(item, dict) and isinstance(item.get("id"), str)}
+
+    def ui_ids(self):
+        return self.ids("panels") | self.ids("pages")
+
+    # -- the handler rules (PluginManifestParserV3.resolveHandler) --------------
+
+    def resolve_handler(self, item, where, mandatory):
+        """Applies the script / program rules to one item of the view; returns whether the program handles it."""
+        raw = item.get("program")
+        if raw is None:
+            program = False
+        elif isinstance(raw, bool):
+            program = raw
+        else:
+            self.add(f"{where}.program", "must be true or false")
+            program = False
+        item.pop("program", None)
+        has_script = present(item, "script")
+        if not program:
+            if mandatory and not has_script:
+                self.add(where, "needs a script, or program: true")
+                item["script"] = PROGRAM_PLACEHOLDER
+            return False
+        self.program_uses.append(where)
+        if has_script:
+            self.add(where, "has both script and program: true")
+        if item.get("run") == "session":
+            self.add(where, "run session cannot be used with program: true")
+        if present(item, "panel"):
+            self.add(where, "has both panel and program: true")
+        elif not has_script:
+            item["script"] = PROGRAM_PLACEHOLDER
+        return True
+
+    def build_view(self):
+        view = copy.deepcopy(self.manifest)
+        view["schema"] = 2
+        view.pop("intercepts", None)
+        caps = view.get("capabilities")
+        if isinstance(caps, list):
+            for i, word in enumerate(caps):
+                if isinstance(word, str) and word in SCHEMA3_CAPABILITIES:
+                    caps[i] = "network"
+        for i, item in enumerate(as_list(view.get("exports"))):
+            if isinstance(item, dict):
+                self.resolve_handler(item, f"plugin.json exports[{i}]", True)
+        contributes = view.get("contributes")
+        if isinstance(contributes, dict):
+            contributes.pop("hooks", None)
+            for key in SCHEMA3_NEW_CONTRIBUTE_KEYS:
+                contributes.pop(key, None)
+            for key, mandatory in SCHEMA3_PROGRAM_LISTS.items():
+                for i, item in enumerate(as_list(contributes.get(key))):
+                    if isinstance(item, dict):
+                        self.resolve_handler(item, f"plugin.json contributes.{key}[{i}]", mandatory)
+            for i, addition in enumerate(as_list(contributes.get("extraKeyAdditions"))):
+                if not isinstance(addition, dict):
+                    continue
+                for j, key_item in enumerate(as_list(addition.get("keys"))):
+                    if isinstance(key_item, dict) and key_item.get("type") == "script":
+                        self.resolve_handler(
+                            key_item, f"plugin.json contributes.extraKeyAdditions[{i}].keys[{j}]", True,
+                        )
+        return view
+
+    # -- the schema 3 reads --------------------------------------------------
+
+    def read(self):
+        manifest = self.manifest
+        min_app = manifest.get("minAppVersion")
+        if is_int(min_app) and min_app < SCHEMA3_MIN_APP_VERSION:
+            self.add("plugin.json minAppVersion", f"schema 3 needs minAppVersion {SCHEMA3_MIN_APP_VERSION} or higher")
+        self.check_known_keys()
+        self.read_capabilities()
+        view = self.build_view()
+        self.read_exports_extras()
+        self.read_intercepts()
+        self.read_program()
+        ui_ids = self.ui_ids()
+        settings_entries = self.read_settings_entries(ui_ids)
+        layouts = self.read_layouts()
+        gestures = self.read_gestures(ui_ids)
+        keyboard = self.read_keyboard(ui_ids)
+        toolbar = self.read_toolbar(ui_ids)
+        decorations = self.read_decorations(ui_ids)
+        self.check_secrets_capability()
+        if not self.has_program:
+            for where in self.program_uses:
+                self.add(where, "uses program: true, but plugin.json has no contributes.program")
+        self.require_declared(settings_entries > 0, "settingsEntries")
+        self.require_declared(layouts > 0, "terminalLayouts")
+        self.require_declared(gestures, "terminalGestures")
+        self.require_declared(keyboard, "terminalKeyboard")
+        self.require_declared(toolbar, "terminalToolbar")
+        self.require_declared(decorations > 0, "terminalDecorations")
+        return view
+
+    def check_known_keys(self):
+        manifest = self.manifest
+        self.unknown(manifest, SCHEMA3_TOP_KEYS, "plugin.json")
+        for item, where in self.objects(as_list(manifest.get("dependencies")), "plugin.json dependencies"):
+            self.unknown(item, {"id", "minVersion"}, where)
+        for item, where in self.objects(as_list(manifest.get("exports")), "plugin.json exports"):
+            self.unknown(item, {"id", "script", "program", "description", "inputSchema", "outputSchema"}, where)
+        requires = manifest.get("requires")
+        if isinstance(requires, dict):
+            self.unknown(requires, {"root", "commands"}, "plugin.json requires")
+            for item, where in self.objects(as_list(requires.get("commands")), "plugin.json requires.commands"):
+                self.unknown(item, {"name", "packages"}, where)
+        contributes = self.contributes
+        if contributes is None:
+            return
+        for key in contributes:
+            if key == "hooks":
+                self.add("plugin.json contributes.hooks", "is replaced by intercepts in schema 3")
+            elif key not in SCHEMA3_OLD_CONTRIBUTE_KEYS and key not in SCHEMA3_NEW_CONTRIBUTE_KEYS:
+                self.add(f"plugin.json contributes.{key}", "unknown key")
+        for key, allowed in SCHEMA3_ITEM_KEYS.items():
+            for item, where in self.objects(as_list(contributes.get(key)), f"plugin.json contributes.{key}"):
+                self.unknown(item, allowed, where)
+        for item, where in self.objects(as_list(contributes.get("extraKeyAdditions")),
+                                        "plugin.json contributes.extraKeyAdditions"):
+            self.unknown(item, {"id", "name", "keys"}, where)
+            for key_item, key_where in self.objects(as_list(item.get("keys")), f"{where}.keys"):
+                allowed = {
+                    "text": {"type", "text"},
+                    "script": {"type", "script", "program", "label", "icon", "run"},
+                    "page": {"type", "page", "label", "icon"},
+                }.get(key_item.get("type"))
+                if allowed is not None:
+                    self.unknown(key_item, allowed, key_where)
+        status = contributes.get("terminalStatus")
+        if isinstance(status, dict):
+            self.unknown(status, {"script"}, "plugin.json contributes.terminalStatus")
+
+    def read_capabilities(self):
+        caps = self.manifest.get("capabilities")
+        if isinstance(caps, list):
+            self.schema3_caps = {w for w in caps if isinstance(w, str) and w in SCHEMA3_CAPABILITIES}
+
+    def check_secrets_capability(self):
+        secrets = self.contributes.get("secrets") if self.contributes is not None else None
+        if isinstance(secrets, list) and secrets and "secrets" not in self.schema3_caps:
+            self.add("plugin.json contributes.secrets", "needs the secrets capability")
+
+    def read_exports_extras(self):
+        for item, where in self.objects(as_list(self.manifest.get("exports")), "plugin.json exports"):
+            if present(item, "description"):
+                self.text(item, "description", where)
+            for key in ("inputSchema", "outputSchema"):
+                if present(item, key) and not isinstance(item[key], dict):
+                    self.add(f"{where}.{key}", "must be an object")
+
+    # -- intercepts ----------------------------------------------------------
+
+    def read_intercepts(self):
+        if not present(self.manifest, "intercepts"):
+            return
+        values = self.manifest["intercepts"]
+        if not isinstance(values, list):
+            self.add("plugin.json intercepts", "must be an array")
+            return
+        seen = set()
+        for i, item in enumerate(values):
+            where = f"plugin.json intercepts[{i}]"
+            if not isinstance(item, dict):
+                self.add(where, "must be an object")
+                continue
+            self.unknown(item, {"region", "may", "order", "experimental", "script", "phases"}, where)
+            region_text = self.string(item, "region", f"{where}.region")
+            region = parse_region_id(region_text) if region_text is not None else None
+            if region_text is not None and region is None:
+                self.add(f"{where}.region", "must be name@major, such as terminal.menu@1")
+            may, raw_count = self.read_may(item, where)
+            if present(item, "order"):
+                order = item["order"]
+                if not isinstance(order, str):
+                    self.add(f"{where}.order", "must be a string")
+                elif order not in INTERCEPT_ORDERS:
+                    self.add(f"{where}.order", f"unknown order {order!r}")
+            experimental = bool(self.optional_bool(item, "experimental", f"{where}.experimental"))
+            script = None
+            if present(item, "script"):
+                script = check_path(item["script"], f"{where}.script", self.problems, self.scripts)
+            if region is None:
+                continue
+            duplicate = region in seen
+            seen.add(region)
+            problem = "duplicate" if duplicate else region_problem(region, may, experimental)
+            # An all-unknown `may` was already reported word by word; do not add a second no-behaviors.
+            if problem is not None and not (problem == "no-behaviors" and raw_count > 0):
+                self.add(where, REGION_PROBLEM_MESSAGES[problem])
+            contract = REGION_CONTRACTS.get(region[0])
+            category = contract[1] if contract is not None and contract[0] == region[1] else None
+            self.read_phases(item, where, script, may, category)
+            if script is None:
+                self.check_program_handled(region, category, where)
+            self.intercepts.append({"region": region, "may": may, "script": script})
+
+    def read_may(self, item, where):
+        if not present(item, "may"):
+            self.add(f"{where}.may", "missing")
+            return set(), 1
+        values = item["may"]
+        if not isinstance(values, list):
+            self.add(f"{where}.may", "must be an array")
+            return set(), 1
+        may = []
+        for j, word in enumerate(values):
+            path = f"{where}.may[{j}]"
+            if not isinstance(word, str):
+                self.add(path, "must be a string")
+            elif word not in REGION_BEHAVIORS:
+                self.add(path, f"unknown behavior {word!r}")
+            elif word in may:
+                self.add(path, f"repeated behavior {word!r}")
+            else:
+                may.append(word)
+        return set(may), len(values)
+
+    def read_phases(self, item, where, script, may, category):
+        if script is None:
+            if present(item, "phases"):
+                self.add(f"{where}.phases", "needs a script")
+            return
+        if category in ("streaming", "surface"):
+            self.add(f"{where}.script", "a script is not allowed for this region")
+            return
+        values = item.get("phases")
+        if not isinstance(values, list) or not values:
+            self.add(f"{where}.phases", "must be a non-empty array of before and after")
+            return
+        phases = []
+        valid = True
+        for word in values:
+            if word not in INTERCEPT_PHASES or word in phases:
+                valid = False
+            else:
+                phases.append(word)
+        needs_before = bool(may & {"modify-args", "cancel", "replace"})
+        needs_after = "modify-result" in may
+        consistent = (
+            valid
+            and (category != "notification" or phases == ["after"])
+            and (not needs_before or "before" in phases)
+            and (not needs_after or "after" in phases)
+        )
+        if not consistent:
+            self.add(
+                f"{where}.phases",
+                "does not match the behaviors: modify-args, cancel and replace need before, "
+                "modify-result needs after, and a notification region takes after only",
+            )
+
+    def check_program_handled(self, region, category, where):
+        if category is None:
+            return
+        covered = category == "surface" and self.static_data_present(region[0])
+        if covered or self.has_program:
+            return
+        if category == "surface":
+            self.add(where, "has no script, no static data for the region, and no program")
+        else:
+            self.add(where, "needs contributes.program, because the intercept has no script")
+
+    def static_data_present(self, name):
+        if name == "plugin.settings":
+            return present(self.manifest, "settings")
+        if self.contributes is None:
+            return False
+        for key in SCHEMA3_STATIC_KEYS.get(name, []):
+            value = self.contributes.get(key)
+            if isinstance(value, dict) or (isinstance(value, list) and value):
+                return True
+        return False
+
+    # -- program ---------------------------------------------------------------
+
+    def read_program(self):
+        if self.contributes is None or not present(self.contributes, "program"):
+            return
+        where = "plugin.json contributes.program"
+        obj = self.contributes["program"]
+        if not isinstance(obj, dict):
+            self.add(where, "must be an object")
+            return
+        self.unknown(obj, {"script", "activation"}, where)
+        self.path(obj, "script", f"{where}.script", self.scripts)
+        if not present(obj, "activation"):
+            return
+        values = obj["activation"]
+        if not isinstance(values, list):
+            self.add(f"{where}.activation", "must be an array")
+            return
+        if len(values) > ACTIVATION_LIMIT:
+            self.add(f"{where}.activation", f"at most {ACTIVATION_LIMIT} entries")
+        chosen = []
+        for i, word in enumerate(values):
+            path = f"{where}.activation[{i}]"
+            if not isinstance(word, str):
+                self.add(path, "must be a string")
+            elif word in chosen or not self.activation_usable(word):
+                self.add(path, f"{word!r} is not environment.started or a region declared without a script")
+            else:
+                chosen.append(word)
+
+    def activation_usable(self, word):
+        if word == "environment.started":
+            return True
+        if not word.startswith("region:"):
+            return False
+        region = parse_region_id(word[len("region:"):])
+        return region is not None and any(i["region"] == region and i["script"] is None for i in self.intercepts)
+
+    # -- new contributes keys --------------------------------------------------
+
+    def require_declared(self, used, key):
+        if not used:
+            return
+        name = SCHEMA3_KEY_REGIONS[key]
+        declared = any(i["region"][0] == name and "modify-result" in i["may"] for i in self.intercepts)
+        if not declared:
+            self.add(f"plugin.json contributes.{key}", f"needs an intercepts entry for {name}@1 with modify-result")
+
+    def terminal_object(self, key):
+        """The object under contributes[key]; None when absent or not an object."""
+        if self.contributes is None or not present(self.contributes, key):
+            return None
+        obj = self.contributes[key]
+        if not isinstance(obj, dict):
+            self.add(f"plugin.json contributes.{key}", "must be an object")
+            return None
+        return obj
+
+    def action_at(self, value, where, ui_ids):
+        """One fixed host action; anything else is refused."""
+        if not isinstance(value, dict):
+            self.add(where, "must be an object")
+            return
+        self.unknown(value, {"kind", "text", "target", "command"}, where)
+        kind = value.get("kind")
+        if kind == "send-text":
+            text = value.get("text")
+            if not isinstance(text, str) or not text or utf16_length(text) > SEND_TEXT_LIMIT:
+                self.rule(f"{where}.text")
+        elif kind == "run-action":
+            self.target_of(value, where, self.ids("terminalActions"))
+        elif kind == "open-page":
+            self.target_of(value, where, ui_ids)
+        elif kind == "host-command":
+            command = value.get("command")
+            if not isinstance(command, str) or command not in TERMINAL_HOST_COMMANDS:
+                self.rule(f"{where}.command")
+        else:
+            self.rule(f"{where}.kind")
+
+    def target_of(self, value, where, allowed):
+        target = value.get("target")
+        if not isinstance(target, str) or target not in allowed:
+            self.rule(f"{where}.target")
+
+    def action_or_none(self, item, where, ui_ids):
+        """`action` is required in bindings; JSON null removes the default."""
+        if "action" not in item:
+            self.add(f"{where}.action", "missing")
+            return
+        if item["action"] is None:
+            return
+        self.action_at(item["action"], f"{where}.action", ui_ids)
+
+    def read_settings_entries(self, ui_ids):
+        where = "plugin.json contributes.settingsEntries"
+        values = self.array(self.contributes or {}, "settingsEntries", where)
+        if values is None:
+            return 0
+        if len(values) > SETTINGS_ENTRY_LIMIT:
+            self.add(where, f"at most {SETTINGS_ENTRY_LIMIT} entries")
+        seen = set()
+        kept = 0
+        for item, path in self.objects(values, where):
+            self.unknown(item, {"id", "title", "kind", "page", "script", "program", "run"}, path)
+            self.contribution_id(item, path, seen)
+            self.text(item, "title", path)
+            kind_text = self.string(item, "kind", f"{path}.kind")
+            kind = kind_text if kind_text in ("page", "toggle", "action") else None
+            if kind_text is not None and kind is None:
+                self.add(f"{path}.kind", f"unknown kind {kind_text!r}")
+            program = self.program_flag(item, path)
+            script = None
+            if present(item, "script"):
+                script = check_path(item["script"], f"{path}.script", self.problems, self.scripts)
+            page = self.optional_string(item, "page", f"{path}.page")
+            run = self.run_mode(item, path)
+            if kind == "page":
+                if page is None:
+                    self.add(f"{path}.page", "missing")
+                elif page not in ui_ids:
+                    self.add(f"{path}.page", f"{page!r} names no panel or page")
+                if script is not None or program:
+                    self.add(path, "has both a handler and kind page")
+                if present(item, "run"):
+                    self.add(f"{path}.run", "unknown key 'run'")
+            elif kind in ("toggle", "action"):
+                if present(item, "page"):
+                    self.add(f"{path}.page", "unknown key 'page'")
+                if (script is not None) == program:
+                    self.add(path, "needs exactly one of script or program: true")
+                if program:
+                    self.program_uses.append(path)
+                if present(item, "run"):
+                    if kind == "toggle":
+                        self.add(f"{path}.run", "unknown key 'run'")
+                    elif program and run == "session":
+                        self.add(path, "run session cannot be used with program: true")
+            if kind is not None:
+                kept += 1
+        return kept
+
+    def read_layouts(self):
+        where = "plugin.json contributes.terminalLayouts"
+        values = self.array(self.contributes or {}, "terminalLayouts", where)
+        if values is None:
+            return 0
+        seen = set()
+        kept = 0
+        for item, path in self.objects(values, where):
+            self.unknown(item, {"id", "name", "file"}, path)
+            self.contribution_id(item, path, seen)
+            self.text(item, "name", path)
+            if self.path(item, "file", f"{path}.file", self.referenced) is not None:
+                kept += 1
+        return kept
+
+    def read_gestures(self, ui_ids):
+        obj = self.terminal_object("terminalGestures")
+        if obj is None:
+            return False
+        base = "plugin.json contributes.terminalGestures"
+        self.unknown(obj, {"bindings", "selection"}, base)
+        values = self.array(obj, "bindings", f"{base}.bindings")
+        seen = set()
+        for item, path in self.objects(as_list(values), f"{base}.bindings"):
+            self.unknown(item, {"gesture", "action"}, path)
+            gesture = self.string(item, "gesture", f"{path}.gesture")
+            if gesture is not None:
+                if gesture not in TERMINAL_GESTURES or gesture in seen:
+                    self.rule(f"{path}.gesture")
+                seen.add(gesture)
+            self.action_or_none(item, path, ui_ids)
+        if present(obj, "selection"):
+            selection = obj["selection"]
+            if not isinstance(selection, dict):
+                self.add(f"{base}.selection", "must be an object")
+            else:
+                self.unknown(selection, {"wordCharacters"}, f"{base}.selection")
+                word_characters = self.optional_string(
+                    selection, "wordCharacters", f"{base}.selection.wordCharacters",
+                )
+                if word_characters is not None and (
+                    utf16_length(word_characters) > WORD_CHARACTERS_LIMIT
+                    or any(is_iso_control(ch) for ch in word_characters)
+                ):
+                    self.rule(f"{base}.selection.wordCharacters")
+        return True
+
+    def read_keyboard(self, ui_ids):
+        obj = self.terminal_object("terminalKeyboard")
+        if obj is None:
+            return False
+        base = "plugin.json contributes.terminalKeyboard"
+        self.unknown(obj, {"showOnOpen", "suggestions", "keys"}, base)
+        values = self.array(obj, "keys", f"{base}.keys")
+        seen = set()
+        for item, path in self.objects(as_list(values), f"{base}.keys"):
+            self.unknown(item, {"key", "action"}, path)
+            key = self.string(item, "key", f"{path}.key")
+            if key is not None:
+                if not TERMINAL_KEY_RE.fullmatch(key) or key in seen:
+                    self.rule(f"{path}.key")
+                seen.add(key)
+            self.action_or_none(item, path, ui_ids)
+        self.optional_bool(obj, "showOnOpen", f"{base}.showOnOpen")
+        self.optional_bool(obj, "suggestions", f"{base}.suggestions")
+        return True
+
+    def read_toolbar(self, ui_ids):
+        obj = self.terminal_object("terminalToolbar")
+        if obj is None:
+            return False
+        base = "plugin.json contributes.terminalToolbar"
+        self.unknown(obj, {"remove", "move", "add"}, base)
+        for i, value in enumerate(as_list(self.array(obj, "remove", f"{base}.remove"))):
+            if not isinstance(value, str) or not CONTRIBUTION_ID_RE.fullmatch(value):
+                self.rule(f"{base}.remove[{i}]")
+        for item, path in self.objects(as_list(self.array(obj, "move", f"{base}.move")), f"{base}.move"):
+            self.unknown(item, {"id", "after"}, path)
+            self.string(item, "id", f"{path}.id")
+            self.after(item, path)
+        adds = as_list(self.array(obj, "add", f"{base}.add"))
+        if len(adds) > TOOLBAR_ADD_LIMIT:
+            self.rule(f"{base}.add")
+        seen = set()
+        for item, path in self.objects(adds, f"{base}.add"):
+            self.unknown(item, {"id", "label", "icon", "action", "after"}, path)
+            self.contribution_id(item, path, seen)
+            self.text(item, "label", path)
+            self.icon(item, path)
+            if present(item, "action"):
+                self.action_at(item["action"], f"{path}.action", ui_ids)
+            else:
+                self.add(f"{path}.action", "missing")
+            self.after(item, path)
+        return True
+
+    def read_decorations(self, ui_ids):
+        where = "plugin.json contributes.terminalDecorations"
+        values = self.array(self.contributes or {}, "terminalDecorations", where)
+        if values is None:
+            return 0
+        if len(values) > DECORATION_LIMIT:
+            self.rule(where)
+        seen = set()
+        kept = 0
+        for item, path in self.objects(values, where):
+            self.unknown(item, {"id", "match", "pattern", "style", "action"}, path)
+            self.contribution_id(item, path, seen)
+            match = self.string(item, "match", f"{path}.match")
+            if match is not None and match not in DECORATION_MATCHES:
+                self.rule(f"{path}.match")
+            style = self.string(item, "style", f"{path}.style")
+            if style is not None and style not in DECORATION_STYLES:
+                self.rule(f"{path}.style")
+            pattern = self.optional_string(item, "pattern", f"{path}.pattern")
+            if match == "pattern" and pattern is None:
+                self.add(f"{path}.pattern", "missing")
+            if match is not None and match != "pattern" and pattern is not None:
+                self.rule(f"{path}.pattern")
+            if pattern is not None and not valid_decoration_pattern(pattern):
+                self.rule(f"{path}.pattern")
+            if present(item, "action"):
+                self.action_at(item["action"], f"{path}.action", ui_ids)
+            if match is not None and style is not None:
+                kept += 1
+        return kept
+
+
+def check_manifest_v3(manifest, root, problems):
+    """plugin.json rules for schema 3. Returns (referenced, script_paths, view) like check_manifest."""
+    reader = _Schema3(manifest, problems)
+    view = reader.read()
+    referenced, script_paths = check_manifest(view, root, problems)
+    return referenced | reader.referenced, (script_paths | reader.scripts) - {PROGRAM_PLACEHOLDER}, view
+
+
 def check_plugin_dir(plugin_dir):
     problems = Problems()
     root = os.path.abspath(plugin_dir)
@@ -1402,9 +2264,13 @@ def check_plugin_dir(plugin_dir):
     script_paths = set()
     plugin_id = None
     if manifest is not None:
-        referenced, script_paths = check_manifest(manifest, root, problems)
+        if is_schema3(manifest):
+            referenced, script_paths, data_manifest = check_manifest_v3(manifest, root, problems)
+        else:
+            referenced, script_paths = check_manifest(manifest, root, problems)
+            data_manifest = manifest
         plugin_id = manifest.get("id") if isinstance(manifest, dict) else None
-        check_data_files(root, manifest, problems)
+        check_data_files(root, data_manifest, problems)
 
     # Directory name must equal plugin.json id.
     if plugin_id and os.path.basename(root) != plugin_id:

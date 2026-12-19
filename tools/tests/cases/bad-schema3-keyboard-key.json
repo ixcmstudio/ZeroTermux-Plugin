@@ -1,0 +1,46 @@
+{
+  "description": "A key name the terminal does not accept",
+  "manifest": {
+    "schema": 3,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 5,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "contributes": {
+      "terminalKeyboard": {
+        "keys": [
+          {
+            "key": "Ctrl+C",
+            "action": {
+              "kind": "host-command",
+              "command": "paste"
+            }
+          }
+        ]
+      }
+    },
+    "intercepts": [
+      {
+        "region": "terminal.keyboard@1",
+        "may": [
+          "modify-result"
+        ],
+        "experimental": true
+      }
+    ]
+  },
+  "expect": [
+    "terminalKeyboard.keys[0].key"
+  ]
+}

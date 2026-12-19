@@ -1,0 +1,36 @@
+{
+  "description": "modify-args needs a before phase",
+  "manifest": {
+    "schema": 3,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 5,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "intercepts": [
+      {
+        "region": "session.open@1",
+        "may": [
+          "modify-args"
+        ],
+        "script": "hook.sh",
+        "phases": [
+          "after"
+        ]
+      }
+    ]
+  },
+  "expect": [
+    "does not match the behaviors"
+  ]
+}

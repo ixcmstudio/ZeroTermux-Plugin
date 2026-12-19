@@ -1,0 +1,25 @@
+{
+  "description": "A top-level key schema 3 does not define",
+  "manifest": {
+    "schema": 3,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 5,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "extra": 1
+  },
+  "expect": [
+    "unknown key 'extra'"
+  ]
+}

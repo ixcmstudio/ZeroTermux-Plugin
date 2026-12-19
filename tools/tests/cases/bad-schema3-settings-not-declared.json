@@ -1,0 +1,36 @@
+{
+  "description": "settingsEntries without the intercept that allows them",
+  "manifest": {
+    "schema": 3,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 5,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "contributes": {
+      "settingsEntries": [
+        {
+          "id": "reset",
+          "title": {
+            "en": "Reset"
+          },
+          "kind": "action",
+          "script": "reset.sh"
+        }
+      ]
+    }
+  },
+  "expect": [
+    "needs an intercepts entry for settings.entries@1"
+  ]
+}

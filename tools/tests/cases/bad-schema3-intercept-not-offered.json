@@ -1,0 +1,32 @@
+{
+  "description": "A behavior the region does not offer",
+  "manifest": {
+    "schema": 3,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 5,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "intercepts": [
+      {
+        "region": "terminal.menu@1",
+        "may": [
+          "cancel"
+        ]
+      }
+    ]
+  },
+  "expect": [
+    "does not offer"
+  ]
+}

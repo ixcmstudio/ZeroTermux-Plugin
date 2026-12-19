@@ -1,0 +1,45 @@
+{
+  "description": "A toolbar button without an action",
+  "manifest": {
+    "schema": 3,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 5,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "contributes": {
+      "terminalToolbar": {
+        "add": [
+          {
+            "id": "ctl",
+            "label": {
+              "en": "Ctrl"
+            }
+          }
+        ]
+      }
+    },
+    "intercepts": [
+      {
+        "region": "terminal.toolbar@1",
+        "may": [
+          "modify-result"
+        ],
+        "experimental": true
+      }
+    ]
+  },
+  "expect": [
+    "add[0].action: missing"
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "description": "Every schema 3 contribution in one package",
+  "manifest": {
+    "schema": 3,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 5,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "Apache-2.0",
+    "source": "https://example.com/case",
+    "capabilities": [
+      "storage"
+    ],
+    "contributes": {
+      "program": {
+        "script": "main.sh",
+        "activation": [
+          "environment.started"
+        ]
+      },
+      "settingsEntries": [
+        {
+          "id": "reset",
+          "title": {
+            "en": "Reset"
+          },
+          "kind": "action",
+          "script": "reset.sh"
+        }
+      ],
+      "terminalLayouts": [
+        {
+          "id": "compact",
+          "name": {
+            "en": "Compact"
+          },
+          "file": "layouts/compact.json"
+        }
+      ],
+      "terminalGestures": {
+        "bindings": [
+          {
+            "gesture": "double-tap",
+            "action": {
+              "kind": "host-command",
+              "command": "paste"
+            }
+          }
+        ],
+        "selection": {
+          "wordCharacters": "-_"
+        }
+      },
+      "terminalKeyboard": {
+        "showOnOpen": true,
+        "keys": [
+          {
+            "key": "ctrl+c",
+            "action": {
+              "kind": "send-text",
+              "text": "x"
+            }
+          }
+        ]
+      },
+      "terminalToolbar": {
+        "remove": [
+          "x"
+        ],
+        "add": [
+          {
+            "id": "ctl",
+            "label": {
+              "en": "Ctrl"
+            },
+            "icon": "keyboard",
+            "action": {
+              "kind": "host-command",
+              "command": "paste"
+            }
+          }
+        ]
+      },
+      "terminalDecorations": [
+        {
+          "id": "link",
+          "match": "osc8-link",
+          "style": "link"
+        }
+      ]
+    },
+    "intercepts": [
+      {
+        "region": "settings.entries@1",
+        "may": [
+          "modify-result"
+        ]
+      },
+      {
+        "region": "terminal.layout@1",
+        "may": [
+          "modify-result"
+        ],
+        "experimental": true
+      },
+      {
+        "region": "terminal.gesture@1",
+        "may": [
+          "modify-result"
+        ],
+        "experimental": true
+      },
+      {
+        "region": "terminal.keyboard@1",
+        "may": [
+          "modify-result"
+        ],
+        "experimental": true
+      },
+      {
+        "region": "terminal.toolbar@1",
+        "may": [
+          "modify-result"
+        ],
+        "experimental": true
+      },
+      {
+        "region": "terminal.decorations@1",
+        "may": [
+          "modify-result"
+        ],
+        "experimental": true
+      }
+    ]
+  },
+  "expect": "ok",
+  "files": {
+    "layouts/compact.json": {
+      "rows": []
+    }
+  }
+}
