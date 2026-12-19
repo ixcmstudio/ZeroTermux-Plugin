@@ -516,6 +516,9 @@ class HostSim:
         and HostTimeout when the call's deadline passes.
         """
         params = params or {}
+        if method == "ui/load" and isinstance(params.get("view"), str):
+            # The app opens the page instance before it loads, so ui/update can address it.
+            self.open_view(params["view"])
         mode = mode or ("program" if self.manifest.program_script and self._program_wanted(params) else "once")
         timeout_s = timeout_s if timeout_s is not None else CALL_DEADLINE_S.get(method)
         if mode == "program":
