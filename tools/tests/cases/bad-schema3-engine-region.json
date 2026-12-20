@@ -1,0 +1,37 @@
+{
+  "description": "An engine is only for the terminal streams",
+  "manifest": {
+    "schema": 3,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 5,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "GPL-3.0-or-later",
+    "source": "https://example.com/case",
+    "intercepts": [
+      {
+        "region": "session.open@1",
+        "may": [
+          "modify-args"
+        ],
+        "script": "filter.js",
+        "engine": "js"
+      }
+    ]
+  },
+  "files": {
+    "filter.js": "export default function (chunk) { return chunk; }\n"
+  },
+  "expect": [
+    "only allowed for session.input@1 and session.output@1"
+  ]
+}

@@ -7,7 +7,8 @@ answers the host API (with capability checks), applies the interception rules
 (outcomes, budgets, skips, trace) and detects the three failures of doc 2.10
 (protocol errors, stuck, crash). The behaviour follows the protocol 3 spec
 (doc 2.2-2.9, 3.8, 4.3, 5.2-5.9); region contracts are approximated by a small
-table (see DEFAULT_REGIONS) because the real ones live in the app.
+table (see DEFAULT_REGIONS) because the real ones live in the app. Intercepts with
+"engine": "js" are refused: the app's JavaScript engine is not simulated.
 
     python3 tools/hostsim.py plugins/dev.example.workspace --steps steps.json
 
@@ -163,6 +164,10 @@ class Manifest:
 def check_intercepts(manifest, regions):
     """The app refuses a declaration whose behavior the region does not offer; so does the simulator."""
     for item in manifest.intercepts:
+        if "engine" in item:
+            # The app's JavaScript engine runs these scripts; the simulator has none.
+            raise ValueError("%s declares an engine for %s; the simulator does not run engine scripts"
+                             % (manifest.id, item["region"]))
         spec = regions.get(item["region"])
         if spec is None:
             continue

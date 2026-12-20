@@ -22,3 +22,5 @@
 plugins/<插件标识>/   一个插件一个目录
 tools/               检查与打包工具
 ```
+
+`tools/hostsim.py` 模拟宿主，运行程序和一次性脚本。它不运行声明了 `"engine": "js"` 的拦截：应用内的 JavaScript 引擎不在模拟器里，遇到这样的插件会拒绝。`tools/check.py` 仍会检查这些声明；脚本请在应用里测试。

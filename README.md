@@ -22,3 +22,5 @@ Open the Plugins tab in ZeroTermux-Next. Plugins from this repository appear the
 plugins/<plugin id>/   one directory per plugin
 tools/                 checking and packaging tools
 ```
+
+`tools/hostsim.py` simulates the host for programs and one-shot scripts. It does not run intercepts declared with `"engine": "js"`: the app's JavaScript engine is not part of the simulator, so it refuses such a plugin. `tools/check.py` still checks those declarations; test the scripts in the app.

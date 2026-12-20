@@ -1,0 +1,39 @@
+{
+  "description": "engine must be a string",
+  "manifest": {
+    "schema": 3,
+    "id": "case.plugin",
+    "version": "1.0.0",
+    "minAppVersion": 5,
+    "name": {
+      "en": "Case"
+    },
+    "summary": {
+      "en": "A case"
+    },
+    "description": {
+      "en": "A case."
+    },
+    "developer": "tester",
+    "license": "GPL-3.0-or-later",
+    "source": "https://example.com/case",
+    "intercepts": [
+      {
+        "region": "session.output@1",
+        "may": [
+          "modify-args"
+        ],
+        "experimental": true,
+        "script": "filter.js",
+        "engine": 1
+      }
+    ]
+  },
+  "files": {
+    "filter.js": "export default function (chunk) { return chunk; }\n"
+  },
+  "expect": [
+    "engine",
+    "must be a string"
+  ]
+}

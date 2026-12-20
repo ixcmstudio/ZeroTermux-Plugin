@@ -1480,6 +1480,30 @@ DECORATION_MATCHES = {"pattern", "osc8-link", "prompt"}
 DECORATION_STYLES = {"link", "highlight", "underline", "marker"}
 INTERCEPT_ORDERS = {"early", "normal", "late"}
 INTERCEPT_PHASES = {"before", "after"}
+INTERCEPT_ENGINES = {"js"}
+
+# GPL-3.0 compatible SPDX licenses, as in the app's PluginManifestParserV3 (the FSF list).
+# GPL-2.0-only is not among them: it cannot be combined with GPL-3.0.
+GPL_COMPATIBLE_LICENSES = {
+    "GPL-3.0-only", "GPL-3.0-or-later", "GPL-2.0-or-later",
+    "AGPL-3.0-only", "AGPL-3.0-or-later",
+    "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later",
+    "Apache-2.0", "MIT", "MIT-0", "X11", "ISC", "0BSD", "BSD-2-Clause", "BSD-3-Clause",
+    "Zlib", "BSL-1.0", "MPL-2.0", "Artistic-2.0", "Unlicense", "CC0-1.0",
+}
+
+
+def gpl_compatible_license(license_text):
+    """A single listed identifier, `A OR B` when any choice is, `A AND B` when every part is.
+    Parentheses and `WITH` exceptions are not read; such expressions are refused."""
+    words = license_text.strip().split()
+    if len(words) % 2 == 0:
+        return False
+    ids, operators = words[0::2], set(words[1::2])
+    if len(operators) > 1 or operators - {"OR", "AND"}:
+        return False
+    chosen = any if "OR" in operators else all
+    return chosen(i in GPL_COMPATIBLE_LICENSES for i in ids)
 REGION_BEHAVIORS = {"observe", "modify-args", "modify-result", "cancel", "replace"}
 TERMINAL_KEY_RE = re.compile(
     r"((ctrl|alt|shift|meta)\+)*([a-z0-9]|enter|tab|esc|backspace|delete|up|down|left|right|home|end|"
@@ -1838,6 +1862,7 @@ class _Schema3:
         self.scripts = set()
         self.program_uses = []
         self.intercepts = []
+        self.engine_used = False
         self.schema3_caps = set()
 
     def add(self, where, message):
@@ -2027,6 +2052,7 @@ class _Schema3:
         view = self.build_view()
         self.read_exports_extras()
         self.read_intercepts()
+        self.check_engine_license()
         self.read_program()
         ui_ids = self.ui_ids()
         settings_entries = self.read_settings_entries(ui_ids)
@@ -2118,7 +2144,7 @@ class _Schema3:
             if not isinstance(item, dict):
                 self.add(where, "must be an object")
                 continue
-            self.unknown(item, {"region", "may", "order", "experimental", "script", "phases"}, where)
+            self.unknown(item, {"region", "may", "order", "experimental", "script", "phases", "engine"}, where)
             region_text = self.string(item, "region", f"{where}.region")
             region = parse_region_id(region_text) if region_text is not None else None
             if region_text is not None and region is None:
@@ -2131,9 +2157,16 @@ class _Schema3:
                 elif order not in INTERCEPT_ORDERS:
                     self.add(f"{where}.order", f"unknown order {order!r}")
             experimental = bool(self.optional_bool(item, "experimental", f"{where}.experimental"))
+            engine = self.read_engine(item, where)
             script = None
             if present(item, "script"):
-                script = check_path(item["script"], f"{where}.script", self.problems, self.scripts)
+                # An engine script is JavaScript the app runs itself: it must exist, but it is
+                # not a shell script, so it stays out of the script lint.
+                script = check_path(
+                    item["script"], f"{where}.script", self.problems,
+                    self.referenced if present(item, "engine") else self.scripts)
+            if engine is not None and script is None and not present(item, "script"):
+                self.add(f"{where}.script", "missing; an engine runs a script")
             if region is None:
                 continue
             duplicate = region in seen
@@ -2144,10 +2177,46 @@ class _Schema3:
                 self.add(where, REGION_PROBLEM_MESSAGES[problem])
             contract = REGION_CONTRACTS.get(region[0])
             category = contract[1] if contract is not None and contract[0] == region[1] else None
-            self.read_phases(item, where, script, may, category)
-            if script is None:
-                self.check_program_handled(region, category, where)
+            if engine is not None:
+                self.check_engine_entry(item, where, may, category)
+                self.engine_used = True
+            else:
+                self.read_phases(item, where, script, may, category)
+                if script is None:
+                    self.check_program_handled(region, category, where)
             self.intercepts.append({"region": region, "may": may, "script": script})
+
+    def check_engine_license(self):
+        """An engine script calls the host through bindings inside the app, so plugin and app are
+        one program under the GPL and the plugin's license must be compatible with GPL-3.0."""
+        license_text = self.manifest.get("license")
+        if self.engine_used and isinstance(license_text, str) and not gpl_compatible_license(license_text):
+            self.add("plugin.json license", "must be GPL-3.0 compatible when an intercept uses an engine")
+
+    def read_engine(self, item, where):
+        """`engine` names the app's own engine for the entry's script; only `js` exists."""
+        if not present(item, "engine"):
+            return None
+        word = item["engine"]
+        if not isinstance(word, str):
+            self.add(f"{where}.engine", "must be a string")
+            return None
+        if word not in INTERCEPT_ENGINES:
+            self.add(f"{where}.engine", f"unknown engine {word!r}")
+            return None
+        return word
+
+    def check_engine_entry(self, item, where, may, category):
+        """The engine runs on the terminal's streams only, to rewrite or drop chunks, for every
+        chunk, so there are no phases."""
+        if present(item, "phases"):
+            self.add(f"{where}.phases", "an engine script runs for every chunk and takes no phases")
+        if category is None:
+            return
+        if category != "streaming":
+            self.add(f"{where}.engine", "an engine is only allowed for session.input@1 and session.output@1")
+        elif not (may & {"modify-args", "cancel"}):
+            self.add(f"{where}.may", "an engine script must rewrite or drop chunks: needs modify-args or cancel")
 
     def read_may(self, item, where):
         if not present(item, "may"):

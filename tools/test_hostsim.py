@@ -325,6 +325,18 @@ class SimulatorTest(unittest.TestCase):
             self.assertIn("modify-result", str(raised.exception))
             self.assertIn("environment.start@1", str(raised.exception))
 
+    def test_engine_intercepts_are_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "plugin.json"), "w", encoding="utf-8") as fh:
+                json.dump({"schema": 3, "id": "dev.example.js", "version": "1.0.0", "minAppVersion": 5,
+                           "name": {"en": "Js"}, "capabilities": [],
+                           "intercepts": [{"region": "session.output@1", "may": ["modify-args"],
+                                           "experimental": True, "script": "f.js", "engine": "js"}],
+                           "contributes": {}}, fh)
+            with self.assertRaises(ValueError) as raised:
+                HostSim(tmp, None, sh_launcher)
+            self.assertIn("does not run engine scripts", str(raised.exception))
+
 
 @unittest.skipUnless(SH and find_zt_sh(), "/bin/sh or zt.sh is not available")
 class ZtShProtocol3Test(unittest.TestCase):

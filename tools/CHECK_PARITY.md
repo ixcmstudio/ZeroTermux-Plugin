@@ -191,6 +191,8 @@ runs on it. The placeholder is dropped from the file checks. Schema 2 manifests 
 | `may` words from the five behaviors, no repeats | `_Schema3.read_may` | Same |
 | `phases`: needed with a script, not for streaming or surface regions; `before` for modify-args, cancel, replace; `after` for modify-result; notification regions use `after` only | `_Schema3.read_phases` | Same |
 | An intercept with no script needs the program, or static data for a surface region | `_Schema3.check_program_handled` | Same |
+| `engine`: only `js`, a string; needs the `script` it runs; only on regions of the streaming category (`session.input@1`, `session.output@1`) and only with `modify-args` or `cancel`; takes no `phases`; the script is checked for existence but not shell-linted | `_Schema3.read_engine`, `_Schema3.check_engine_entry`, `_Schema3.read_intercepts` | Same |
+| An intercept with an engine needs a GPL-3.0 compatible `license`: one listed SPDX identifier, `A OR B` when either is listed, `A AND B` when both are; parentheses and `WITH` are refused | `_Schema3.check_engine_license`, `gpl_compatible_license`, `GPL_COMPATIBLE_LICENSES` | Same. The list is copied by hand from `GPL_COMPATIBLE_LICENSES` in `PluginManifestParserV3.kt` |
 | `order`: early, normal or late | `_Schema3.read_intercepts` | Same |
 | `exports`: `description` text, `inputSchema` and `outputSchema` objects | `_Schema3.read_exports_extras` | Same |
 | `settingsEntries` (at most 16): `kind` page, toggle or action; page names a panel or page; exactly one handler for toggle and action | `_Schema3.read_settings_entries` | Same |
@@ -202,6 +204,11 @@ runs on it. The placeholder is dropped from the file checks. Schema 2 manifests 
 | Terminal actions: `send-text` (1 to 1024 units), `run-action` (terminal action target), `open-page` (panel or page target), `host-command` (six names); other kinds refused | `_Schema3.action_at` | Same |
 | Each new static key needs its region declared with `modify-result` (`RegionNotDeclared`) | `_Schema3.require_declared` | Same |
 | A `program: true` item without a program in the manifest | `_Schema3.read` | Same |
+
+## Host simulator
+
+`tools/hostsim.py` does not run intercepts declared with `"engine": "js"`: the app's JavaScript
+engine is not simulated, so it refuses such a plugin. Only check.py covers them.
 
 ## Rules only in the app (no package content to check)
 
@@ -216,4 +223,4 @@ When the app's parser changes, update `tools/check.py`, add or change a case in
 `tools/tests/cases/`, and update the row above in the same change. The sets that are copied
 by hand are `ICON_NAMES`, `HOOK_EVENTS`, `SPECIAL_CAPABILITIES`, `PACKAGE_MANAGERS`,
 `CONTRIBUTE_KEYS`, and for schema 3 `REGION_CONTRACTS`, `SCHEMA3_CAPABILITIES`,
-`TERMINAL_GESTURES`, `TERMINAL_HOST_COMMANDS` and `SCHEMA3_STATIC_KEYS`.
+`TERMINAL_GESTURES`, `TERMINAL_HOST_COMMANDS`, `SCHEMA3_STATIC_KEYS` and `GPL_COMPATIBLE_LICENSES`.
