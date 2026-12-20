@@ -490,7 +490,7 @@ class HostSim:
         m = self.manifest
         return {
             "protocol": PROTOCOL, "mode": mode, "startReason": reason,
-            "host": {"versionCode": 5, "versionName": "1.1.0", "locale": self.scenario.locale},
+            "host": {"versionCode": 6, "versionName": "1.1.1-ep.1", "locale": self.scenario.locale},
             "plugin": {"id": m.id, "version": m.version, "dir": m.dir, "dataDir": self.data_dir},
             "environment": self.scenario.environment, "capabilities": m.capabilities,
             "declarations": self._declarations() if mode == "program" else [],
