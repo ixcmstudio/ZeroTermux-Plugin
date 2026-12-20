@@ -29,6 +29,9 @@ BASE_ARGS = {"environment": {"id": 1}, "variables": {"TERM": "xterm"}}
 
 
 def py_launcher(script):
+    # Shell launchers (bin/*.sh) start python3 themselves, as the app starts them with /bin/sh.
+    if script.endswith(".sh"):
+        return [SH, script]
     return [sys.executable, script]
 
 
