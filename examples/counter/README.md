@@ -16,7 +16,7 @@ one resident program using the main parts of protocol 3:
 ## Files
 
 - `plugin.json`: the schema 3 manifest. It lists every interception and both capabilities the program uses.
-- `bin/main.sh`: the launcher. The host starts programs with `/bin/sh`, so this hands over to `python3`.
+- `bin/main.sh`: the launcher. The host starts programs with `/bin/sh`, so this hands over to `python3`. It sets `PYTHONDONTWRITEBYTECODE`, because the package directory is read-only and a `__pycache__` written there would make the app disable the plugin on restart.
 - `main.py`: the program. It imports the Python SDK from `lib/`.
 - `lib/zerotermux.py`: a copy of the Python SDK, `sdk/python/zerotermux.py` in the
   ZeroTermux-Next repository. The package carries it, so the plugin runs on a device

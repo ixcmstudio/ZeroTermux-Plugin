@@ -11,7 +11,7 @@
   "source": "https://github.com/ixcmstudio/ZeroTermux-Plugin",
   "requires": {
     "commands": [
-      {"name": "python3", "packages": {"apt": "python3", "apk": "python3", "dnf": "python3", "xbps": "python3"}}
+      {"name": "python3", "packages": {"apt": "python3", "apk": "python3", "dnf": "python3", "xbps": "python3", "pkg": "python"}}
     ]
   },
   "intercepts": [
