@@ -2,7 +2,7 @@
   "schema": 3,
   "id": "dev.example.shell",
   "version": "1.0.0",
-  "minAppVersion": 5,
+  "minAppVersion": 6,
   "name": {"en": "Shell"},
   "capabilities": [],
   "intercepts": [

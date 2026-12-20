@@ -2,7 +2,7 @@
   "schema": 3,
   "id": "dev.zerotermux.example.layout",
   "version": "1.0.0",
-  "minAppVersion": 5,
+  "minAppVersion": 6,
   "name": {"en": "Keys on top layout (example)", "zh": "按键行置顶布局（示例）"},
   "summary": {"en": "A terminal layout with the extra keys row at the top and no session tab strip.", "zh": "扩展按键行在顶部、没有会话标签条的终端布局。"},
   "description": {"en": "Demonstrates a terminal layout document. The user selects it in the terminal layout options; installing it changes nothing by itself. Not published.", "zh": "演示终端布局文档。需要用户在终端布局选项里选用，安装本身不改变终端。不上架。"},

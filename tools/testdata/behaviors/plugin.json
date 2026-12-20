@@ -2,7 +2,7 @@
   "schema": 3,
   "id": "dev.example.behaviors",
   "version": "1.0.0",
-  "minAppVersion": 5,
+  "minAppVersion": 6,
   "name": {"en": "Behaviors"},
   "capabilities": ["storage", "read-sessions"],
   "intercepts": [

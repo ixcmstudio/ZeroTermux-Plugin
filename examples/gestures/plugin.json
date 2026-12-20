@@ -2,7 +2,7 @@
   "schema": 3,
   "id": "dev.zerotermux.example.gestures",
   "version": "1.0.0",
-  "minAppVersion": 5,
+  "minAppVersion": 6,
   "name": {"en": "Gestures and toolbar (example)", "zh": "手势与工具栏（示例）"},
   "summary": {"en": "Swipe down to send clear, and a Paste button in the toolbar.", "zh": "下滑发送 clear，并在工具栏加一个粘贴按钮。"},
   "description": {"en": "Demonstrates static terminal gesture and toolbar changes that only use the host's fixed actions. Not published.", "zh": "演示只使用宿主固定动作的终端手势与工具栏改动。不上架。"},

@@ -176,7 +176,7 @@ runs on it. The placeholder is dropped from the file checks. Schema 2 manifests 
 
 | App rule | check.py | Notes |
 | --- | --- | --- |
-| `minAppVersion` at least 5 (`SCHEMA3_MIN_APP_VERSION`) | `_Schema3.read` | Same |
+| `minAppVersion` at least 6 (`SCHEMA3_MIN_APP_VERSION`) | `_Schema3.read` | Same |
 | Top-level keys limited to the schema 3 set | `_Schema3.check_known_keys` | Same; `dependencies`, `exports` and `requires` items are checked for unknown keys too |
 | `contributes.hooks` is refused | `_Schema3.check_known_keys` | Same; replaced by `intercepts` |
 | Contributes keys: schema 2 keys plus `program`, `settingsEntries`, `terminalLayouts`, `terminalGestures`, `terminalKeyboard`, `terminalToolbar`, `terminalDecorations`; other keys refused | `_Schema3.check_known_keys` | Same; unknown keys are errors here, warnings in schema 2 |

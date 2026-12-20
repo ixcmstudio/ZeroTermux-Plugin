@@ -2,7 +2,7 @@
   "schema": 3,
   "id": "dev.example.hello-node",
   "version": "1.0.0",
-  "minAppVersion": 5,
+  "minAppVersion": 6,
   "name": {"en": "Hello (node SDK)"},
   "summary": {"en": "Smallest protocol 3 example: a counter action and two interceptions."},
   "developer": "Example",

@@ -314,7 +314,7 @@ class SimulatorTest(unittest.TestCase):
     def test_declaration_outside_the_region_contract_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             with open(os.path.join(tmp, "plugin.json"), "w", encoding="utf-8") as fh:
-                json.dump({"schema": 3, "id": "dev.example.bad", "version": "1.0.0", "minAppVersion": 5,
+                json.dump({"schema": 3, "id": "dev.example.bad", "version": "1.0.0", "minAppVersion": 6,
                            "name": {"en": "Bad"}, "capabilities": [],
                            "intercepts": [{"region": "environment.start@1",
                                            "may": ["modify-args", "modify-result"], "script": "x.sh",
@@ -328,7 +328,7 @@ class SimulatorTest(unittest.TestCase):
     def test_engine_intercepts_are_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             with open(os.path.join(tmp, "plugin.json"), "w", encoding="utf-8") as fh:
-                json.dump({"schema": 3, "id": "dev.example.js", "version": "1.0.0", "minAppVersion": 5,
+                json.dump({"schema": 3, "id": "dev.example.js", "version": "1.0.0", "minAppVersion": 6,
                            "name": {"en": "Js"}, "capabilities": [],
                            "intercepts": [{"region": "session.output@1", "may": ["modify-args"],
                                            "experimental": True, "script": "f.js", "engine": "js"}],

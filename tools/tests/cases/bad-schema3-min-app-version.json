@@ -4,7 +4,7 @@
     "schema": 3,
     "id": "case.plugin",
     "version": "1.0.0",
-    "minAppVersion": 4,
+    "minAppVersion": 5,
     "name": {
       "en": "Case"
     },
@@ -19,6 +19,6 @@
     "source": "https://example.com/case"
   },
   "expect": [
-    "schema 3 needs minAppVersion 5"
+    "schema 3 needs minAppVersion 6"
   ]
 }

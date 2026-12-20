@@ -2,7 +2,7 @@
   "schema": 3,
   "id": "dev.zerotermux.example.counter",
   "version": "1.0.1",
-  "minAppVersion": 5,
+  "minAppVersion": 6,
   "name": {
     "en": "Session counter (example)",
     "zh": "会话计数（示例）"

@@ -1399,7 +1399,7 @@ def check_package_rules(root, problems):
 # keep them in step with those files.
 
 SCHEMA3 = 3
-SCHEMA3_MIN_APP_VERSION = 5
+SCHEMA3_MIN_APP_VERSION = 6
 SCHEMA3_CAPABILITIES = {"read-environments", "read-sessions", "storage", "secrets", "plugin-calls"}
 PROGRAM_PLACEHOLDER = "program/placeholder.sh"
 

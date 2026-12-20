@@ -4,7 +4,7 @@
     "schema": 3,
     "id": "case.plugin",
     "version": "1.0.0",
-    "minAppVersion": 5,
+    "minAppVersion": 6,
     "name": {
       "en": "Case"
     },
