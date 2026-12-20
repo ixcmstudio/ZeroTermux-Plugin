@@ -1,2 +1,4 @@
 build/
 *.ztplugin
+__pycache__/
+*.pyc
